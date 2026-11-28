@@ -24,7 +24,7 @@ No other AI tools (e.g. ChatGPT, Copilot) have been used so far.
 | Milestone 1 – report | Claude | First draft written by Claude; writing plan, suggested sources and prompts; concept explanations; feedback on our text; grammar correction | Report rewritten by the team, each member writing one section (see Section 6) |
 | CVRPLIB parser and cost check (Task 2a) | Claude | Step-by-step plan, list of topics to learn, concept explanations, review of our code; no code used | Code written by the team (Kubilay Karaca) |
 | Feasibility checker (Section 5 of the description) | Claude | Step-by-step plan, list of topics to learn, review of our code; no code used | Code written by the team (Tuana Pektaş) |
-| Clarke–Wright savings algorithm (Task 3) | Claude | Step-by-step plan, list of topics to learn, a hand-calculated test example (expected routes and costs), review of our code; no code used | Code written by the team (Kubilay Karaca) |
+| Clarke–Wright savings algorithm (Task 3) | Claude | Step-by-step plan, list of topics to learn, a hand-calculated test example (expected routes and costs), review of our code; no code used | Code written by the team (Elif Ozan) |
 
 ## 3. Example prompts
 
@@ -57,8 +57,8 @@ Every file in the repository, and who or what produced it.
 | `src/evaluation.py` | Own code (Kubilay Karaca) – route cost and total cost (moved out of `src/cvrplib.py`) |
 | `src/feasibility.py` | Own code (Tuana Pektaş) – feasibility checker (customers, depot/invalid ids, capacity, number of routes, cost) |
 | `scripts/test_feasibility.py` | Own code (Tuana Pektaş) – positive and negative tests for the feasibility checker |
-| `src/clarke_wright.py` | Own code (Kubilay Karaca) – Clarke–Wright savings algorithm (parallel version) |
-| `scripts/test_clarke_wright.py` | Own code (Kubilay Karaca) – small hand-calculated test (example values from Claude's plan) and runs on the benchmarks and the MediDrone instance |
+| `src/clarke_wright.py` | Own code (Elif Ozan) – Clarke–Wright savings algorithm (parallel version) |
+| `scripts/test_clarke_wright.py` | Own code (Elif Ozan) – small hand-calculated test (example values from Claude's plan) and runs on the benchmarks and the MediDrone instance |
 | `scripts/build_m1.sh` | Written by Claude (AI) |
 
 **External data (not modified)**
@@ -120,10 +120,10 @@ the same way (own / adapted from …).
 | 2026-11-28 | Tuana Pektaş | Claude | Feasibility checker | Review of our checker and tests (debugging): all tests pass; one issue reported (NumPy integer ids are rejected as invalid). No code changes by Claude |
 | 2026-11-28 | Tuana Pektaş | Claude | Feasibility checker | Second review after our fix (NumPy integer ids accepted, bool ids rejected, `src/evaluation.py` adapted to NumPy arrays): all 14 checker tests and the parser tests pass. No code changes by Claude |
 | 2026-11-28 | Tuana Pektaş | Claude | README | README section on the feasibility checker, its test command and the project layout updated by Claude |
-| 2026-11-28 | Kubilay Karaca | Claude | Clarke–Wright (Task 3) | Explanation of the next step, list of topics to learn and a step-by-step plan, including a hand-calculated test example with expected routes and costs (no code) |
-| 2026-11-28 | Kubilay Karaca | Claude | Clarke–Wright (Task 3) | Review of our implementation and tests: all tests pass, results match an independent re-check of the same rules. No code changes by Claude |
-| 2026-11-28 | Kubilay Karaca | Claude | Clarke–Wright (Task 3) | Second review after our changes (reference to Clarke & Wright 1964, design decisions and time complexity added as comments): all tests pass. No code changes by Claude |
-| 2026-11-28 | Kubilay Karaca | Claude | README | README section on the Clarke–Wright algorithm, its test command, results table and the project layout updated by Claude |
+| 2026-11-28 | Elif Ozan | Claude | Clarke–Wright (Task 3) | Explanation of the next step, list of topics to learn and a step-by-step plan, including a hand-calculated test example with expected routes and costs (no code) |
+| 2026-11-28 | Elif Ozan | Claude | Clarke–Wright (Task 3) | Review of our implementation and tests: all tests pass, results match an independent re-check of the same rules. No code changes by Claude |
+| 2026-11-28 | Elif Ozan | Claude | Clarke–Wright (Task 3) | Second review after our changes (reference to Clarke & Wright 1964, design decisions and time complexity added as comments): all tests pass. No code changes by Claude |
+| 2026-11-28 | Elif Ozan | Claude | README | README section on the Clarke–Wright algorithm, its test command, results table and the project layout updated by Claude |
 
 ## 7. External sources suggested by the AI tool
 

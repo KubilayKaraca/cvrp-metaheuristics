@@ -1,4 +1,4 @@
-# Origin: own code (Kubilay Karaca)
+# Origin: own code (Elif Ozan)
 
 import math
 from pathlib import Path

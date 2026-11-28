@@ -1,4 +1,4 @@
-# Origin: own code (Kubilay Karaca) — implementation of the parallel savings
+# Origin: own code (Elif Ozan) — implementation of the parallel savings
 # algorithm adapted from Clarke & Wright (1964), Operations Research 12(4), 568–581.
 """
 Parallel Clarke–Wright Savings Algorithm for CVRP.
