@@ -80,6 +80,32 @@ The best-known solutions of the four benchmarks must be feasible, and deliberate
 solutions must be rejected with the right tag. Expected last line:
 `Tüm feasibility checker testleri başarıyla geçti.`
 
+## Clarke–Wright savings algorithm (Task 3)
+
+`src/clarke_wright.py` implements the parallel savings algorithm of Clarke & Wright (1964):
+every customer starts in its own route, the savings s(i, j) = d(0, i) + d(0, j) − d(i, j) are
+sorted in decreasing order (ties by i, then j), and two routes are merged when i and j are at
+route ends and the combined load is at most Q. Only positive savings are used. The fleet size
+K is not enforced, so the result may use more than K routes. Time complexity: O(n² log n).
+
+Run its tests (works from any folder):
+
+```bash
+python scripts/test_clarke_wright.py
+```
+
+It checks a small hand-calculated example (Q = 2 and Q = 4) and runs the algorithm on the four
+benchmarks and the MediDrone instance; every result is validated by the feasibility checker.
+Expected last line: `Tüm Clarke–Wright testleri başarıyla tamamlandı.`
+
+| Instance | Cost | BKS | Gap | Routes / K |
+|---|---|---|---|---|
+| A-n32-k5 | 842 | 784 | +7.40% | 5 / 5 |
+| A-n45-k6 | 997 | 944 | +5.61% | 7 / 6 (K exceeded) |
+| A-n60-k9 | 1408 | 1354 | +3.99% | 9 / 9 |
+| A-n80-k10 | 1840 | 1763 | +4.37% | 10 / 10 |
+| MediDrone (seed 19409) | 17816.46 | – | – | 17 / 18 |
+
 ## Project layout
 
 ```
@@ -88,12 +114,14 @@ src/                 Python source code
   cvrplib.py         CVRPLIB/TSPLIB reader (.vrp, .sol) and distance matrix
   evaluation.py      route cost and total cost of a solution
   feasibility.py     feasibility checker for reported solutions
+  clarke_wright.py   Clarke–Wright savings algorithm
   distances.py       MediDrone distance (Euclidean + Bosphorus penalty)
 instances/           CVRPLIB benchmarks (.vrp, .sol) and our MediDrone instance
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
-scripts/             build scripts and tests (test_cvrplib.py, test_feasibility.py)
+scripts/             build scripts and tests (test_cvrplib.py, test_feasibility.py,
+                     test_clarke_wright.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: Clarke–Wright, Tabu Search, GA with Split, experiment scripts.
+Planned next: Tabu Search, GA with Split, experiment scripts.
