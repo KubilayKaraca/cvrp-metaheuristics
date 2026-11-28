@@ -3,7 +3,7 @@
 
 def route_cost(route, dist):
     """Tek bir rotanın (0 -> c1 -> ... -> ck -> 0) toplam mesafesini hesaplar."""
-    if not route:
+    if len(route) == 0:
         return 0
     cost = dist[0][route[0]]
     for k in range(len(route) - 1):

@@ -56,6 +56,30 @@ compares our cost with the `.sol` file (784, 944, 1354, 1763). It also checks th
 instance (n = 100, Q = 100, K = 18, Bosphorus penalty). Expected last line:
 `Tüm benchmark ve MediDrone kontrolleri başarıyla geçti.`
 
+## Feasibility checker
+
+`src/feasibility.py` independently validates every reported solution (required by Section 5 of
+the project description). From the routes alone it checks that
+
+- every customer 1..n is visited exactly once (no duplicates, nothing missing),
+- no route contains the depot (0) or an invalid id (also NumPy integer ids are accepted),
+- the load of every route is at most Q,
+- the number of non-empty routes is at most K (empty routes are ignored),
+- the recomputed cost equals the reported cost.
+
+It returns whether the solution is feasible, a list of error messages (each starting with a tag
+such as `DUPLICATE:` or `OVERLOAD:`), the recomputed cost and the route loads.
+
+Run its tests (works from any folder):
+
+```bash
+python scripts/test_feasibility.py
+```
+
+The best-known solutions of the four benchmarks must be feasible, and deliberately broken
+solutions must be rejected with the right tag. Expected last line:
+`Tüm feasibility checker testleri başarıyla geçti.`
+
 ## Project layout
 
 ```
@@ -63,13 +87,13 @@ team.json            team members and student IDs (seed source)
 src/                 Python source code
   cvrplib.py         CVRPLIB/TSPLIB reader (.vrp, .sol) and distance matrix
   evaluation.py      route cost and total cost of a solution
+  feasibility.py     feasibility checker for reported solutions
   distances.py       MediDrone distance (Euclidean + Bosphorus penalty)
 instances/           CVRPLIB benchmarks (.vrp, .sol) and our MediDrone instance
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
-scripts/             build scripts and tests (test_cvrplib.py)
+scripts/             build scripts and tests (test_cvrplib.py, test_feasibility.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: feasibility checker, Clarke–Wright, Tabu Search, GA with Split,
-experiment scripts.
+Planned next: Clarke–Wright, Tabu Search, GA with Split, experiment scripts.
