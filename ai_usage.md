@@ -23,7 +23,7 @@ No other AI tools (e.g. ChatGPT, Copilot) have been used so far.
 | Milestone 1 – instance generator, map, build scripts | Claude | Code written by Claude (see Section 5) | Output checked by the team (total demand, K) |
 | Milestone 1 – report | Claude | First draft written by Claude; writing plan, suggested sources and prompts; concept explanations; feedback on our text; grammar correction | Report rewritten by the team, each member writing one section (see Section 6) |
 | CVRPLIB parser and cost check (Task 2a) | Claude | Step-by-step plan, list of topics to learn, concept explanations, review of our code; no code used | Code written by the team (Kubilay Karaca) |
-| Feasibility checker (Section 5 of the description) | Claude | Step-by-step plan, list of topics to learn, review of our code; no code used | Code written by the team (Kubilay Karaca) |
+| Feasibility checker (Section 5 of the description) | Claude | Step-by-step plan, list of topics to learn, review of our code; no code used | Code written by the team (Tuana Pektaş) |
 
 ## 3. Example prompts
 
@@ -54,8 +54,8 @@ Every file in the repository, and who or what produced it.
 | `src/cvrplib.py` | Own code (Kubilay Karaca) – CVRPLIB parser, distance matrix, .sol reader |
 | `scripts/test_cvrplib.py` | Own code (Kubilay Karaca) – compares computed costs with the .sol files |
 | `src/evaluation.py` | Own code (Kubilay Karaca) – route cost and total cost (moved out of `src/cvrplib.py`) |
-| `src/feasibility.py` | Own code (Kubilay Karaca) – feasibility checker (customers, depot/invalid ids, capacity, number of routes, cost) |
-| `scripts/test_feasibility.py` | Own code (Kubilay Karaca) – positive and negative tests for the feasibility checker |
+| `src/feasibility.py` | Own code (Tuana Pektaş) – feasibility checker (customers, depot/invalid ids, capacity, number of routes, cost) |
+| `scripts/test_feasibility.py` | Own code (Tuana Pektaş) – positive and negative tests for the feasibility checker |
 | `scripts/build_m1.sh` | Written by Claude (AI) |
 
 **External data (not modified)**
@@ -113,10 +113,10 @@ the same way (own / adapted from …).
 | 2026-11-22 | Kubilay Karaca | Claude | Benchmark parser (Task 2a) | Review of our parser and test script (debugging): list of errors to fix – MediDrone distances without the Bosphorus penalty, test not runnable as a script, parsing and evaluation not separated, K not read, decimal costs, depot and missing-node checks, missing tests. All fixes made by Kubilay Karaca; no code from Claude |
 | 2026-11-22 | Kubilay Karaca | Claude | Benchmark parser (Task 2a) | Second review after our fixes: all checks pass on the four benchmarks and on the MediDrone instance (no code changes) |
 | 2026-11-22 | Kubilay Karaca | Claude | README | README section on the parser check and the project layout updated by Claude |
-| 2026-11-28 | Kubilay Karaca | Claude | Feasibility checker | Explanation of the next step, list of topics to learn and a step-by-step plan for the checker and its tests (no code) |
-| 2026-11-28 | Kubilay Karaca | Claude | Feasibility checker | Review of our checker and tests (debugging): all tests pass; one issue reported (NumPy integer ids are rejected as invalid). No code changes by Claude |
-| 2026-11-28 | Kubilay Karaca | Claude | Feasibility checker | Second review after our fix (NumPy integer ids accepted, bool ids rejected, `src/evaluation.py` adapted to NumPy arrays): all 14 checker tests and the parser tests pass. No code changes by Claude |
-| 2026-11-28 | Kubilay Karaca | Claude | README | README section on the feasibility checker, its test command and the project layout updated by Claude |
+| 2026-11-28 | Tuana Pektaş | Claude | Feasibility checker | Explanation of the next step, list of topics to learn and a step-by-step plan for the checker and its tests (no code) |
+| 2026-11-28 | Tuana Pektaş | Claude | Feasibility checker | Review of our checker and tests (debugging): all tests pass; one issue reported (NumPy integer ids are rejected as invalid). No code changes by Claude |
+| 2026-11-28 | Tuana Pektaş | Claude | Feasibility checker | Second review after our fix (NumPy integer ids accepted, bool ids rejected, `src/evaluation.py` adapted to NumPy arrays): all 14 checker tests and the parser tests pass. No code changes by Claude |
+| 2026-11-28 | Tuana Pektaş | Claude | README | README section on the feasibility checker, its test command and the project layout updated by Claude |
 
 ## 7. External sources suggested by the AI tool
 

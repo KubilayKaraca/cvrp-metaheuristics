@@ -1,4 +1,4 @@
-# Origin: own code (Kubilay Karaca)
+# Origin: own code (Tuana Pektaş)
 
 from collections import Counter
 from dataclasses import dataclass
