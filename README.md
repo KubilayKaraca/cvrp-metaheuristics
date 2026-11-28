@@ -106,6 +106,42 @@ Expected last line: `Tüm Clarke–Wright testleri başarıyla tamamlandı.`
 | A-n80-k10 | 1840 | 1763 | +4.37% | 10 / 10 |
 | MediDrone (seed 19409) | 17816.46 | – | – | 17 / 18 |
 
+## Tabu Search (Task 5)
+
+`src/neighborhoods.py` contains the four neighbourhood moves, each with an O(1) delta
+evaluation: **relocate** (within or between routes), **swap** (between routes), **2-opt**
+(within a route) and **2-opt\*** (exchange of route tails).
+
+`src/tabu_search.py` starts from the Clarke–Wright solution and, in every iteration, applies the
+best admissible move. Main design decisions (details in the file header):
+
+- tabu list of (customer, route) pairs with a random tenure in [7, 12];
+- aspiration: a tabu move is allowed if it gives a feasible solution better than the best found;
+- capacity and fleet size are handled with adaptive penalties:
+  f = cost + λ · overload + μ · max(0, routes − K);
+- stopping: `time_limit` (seconds), `max_iterations` and/or `max_no_improve`;
+- the best feasible solution is returned together with its convergence history.
+
+Time complexity: O(n²) candidate moves per iteration, each evaluated in O(1).
+
+Run the tests and the Milestone 2 demo (each works from any folder):
+
+```bash
+python scripts/test_neighborhoods.py   # every delta is compared with a full recomputation
+python scripts/test_tabu_search.py     # small example, benchmarks, MediDrone, reproducibility (~40 s)
+python scripts/demo_m2.py              # Clarke–Wright vs. tabu search on A-n32-k5 (~10 s)
+```
+
+Example output of `demo_m2.py` (seed 42, 10 s):
+
+| Algorithm | Cost | Gap | Routes / K |
+|---|---|---|---|
+| Clarke–Wright | 842 | 7.40% | 5 / 5 |
+| Tabu Search | 784 | 0.00% | 5 / 5 |
+
+With a time limit the number of iterations depends on the computer, so results on the larger
+instances can differ between runs; with `max_iterations` a seeded run is fully reproducible.
+
 ## Project layout
 
 ```
@@ -115,13 +151,16 @@ src/                 Python source code
   evaluation.py      route cost and total cost of a solution
   feasibility.py     feasibility checker for reported solutions
   clarke_wright.py   Clarke–Wright savings algorithm
+  neighborhoods.py   relocate, swap, 2-opt and 2-opt* moves with delta evaluation
+  tabu_search.py     tabu search metaheuristic
   distances.py       MediDrone distance (Euclidean + Bosphorus penalty)
 instances/           CVRPLIB benchmarks (.vrp, .sol) and our MediDrone instance
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
-scripts/             build scripts and tests (test_cvrplib.py, test_feasibility.py,
-                     test_clarke_wright.py)
+scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
+                     test_clarke_wright.py, test_neighborhoods.py, test_tabu_search.py)
+                     and the Milestone 2 demo (demo_m2.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: Tabu Search, GA with Split, experiment scripts.
+Planned next: GA with Split, small instances with exact optima, experiment scripts.

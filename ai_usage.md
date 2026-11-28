@@ -25,6 +25,7 @@ No other AI tools (e.g. ChatGPT, Copilot) have been used so far.
 | CVRPLIB parser and cost check (Task 2a) | Claude | Step-by-step plan, list of topics to learn, concept explanations, review of our code; no code used | Code written by the team (Kubilay Karaca) |
 | Feasibility checker (Section 5 of the description) | Claude | Step-by-step plan, list of topics to learn, review of our code; no code used | Code written by the team (Tuana Pektaş) |
 | Clarke–Wright savings algorithm (Task 3) | Claude | Step-by-step plan, list of topics to learn, a hand-calculated test example (expected routes and costs), review of our code; no code used | Code written by the team (Elif Ozan) |
+| Tabu Search with relocate, swap, 2-opt and 2-opt* moves (Task 5) | Claude | Step-by-step plan, list of topics to learn, delta formulas, review of our code; no code used | Code written by the team (Kubilay Karaca: neighbourhood moves, their tests and the demo; Zehra Gebeş: tabu search and its tests); no AI tool used for writing the code |
 
 ## 3. Example prompts
 
@@ -59,6 +60,11 @@ Every file in the repository, and who or what produced it.
 | `scripts/test_feasibility.py` | Own code (Tuana Pektaş) – positive and negative tests for the feasibility checker |
 | `src/clarke_wright.py` | Own code (Elif Ozan) – Clarke–Wright savings algorithm (parallel version) |
 | `scripts/test_clarke_wright.py` | Own code (Elif Ozan) – small hand-calculated test (example values from Claude's plan) and runs on the benchmarks and the MediDrone instance |
+| `src/neighborhoods.py` | Own code (Kubilay Karaca) – relocate, swap, 2-opt and 2-opt* moves with O(1) delta evaluation |
+| `src/tabu_search.py` | Own code (Zehra Gebeş) – tabu search starting from Clarke–Wright, with tabu list, aspiration and adaptive penalties |
+| `scripts/test_neighborhoods.py` | Own code (Kubilay Karaca) – random-move tests comparing each delta with a full recomputation |
+| `scripts/test_tabu_search.py` | Own code (Zehra Gebeş) – tests on a small example, the benchmarks and the MediDrone instance, and a reproducibility test |
+| `scripts/demo_m2.py` | Own code (Kubilay Karaca) – Milestone 2 demo on A-n32-k5 (Clarke–Wright and tabu search) |
 | `scripts/build_m1.sh` | Written by Claude (AI) |
 
 **External data (not modified)**
@@ -124,6 +130,12 @@ the same way (own / adapted from …).
 | 2026-11-28 | Elif Ozan | Claude | Clarke–Wright (Task 3) | Review of our implementation and tests: all tests pass, results match an independent re-check of the same rules. No code changes by Claude |
 | 2026-11-28 | Elif Ozan | Claude | Clarke–Wright (Task 3) | Second review after our changes (reference to Clarke & Wright 1964, design decisions and time complexity added as comments): all tests pass. No code changes by Claude |
 | 2026-11-28 | Elif Ozan | Claude | README | README section on the Clarke–Wright algorithm, its test command, results table and the project layout updated by Claude |
+| 2026-11-28 | Zehra Gebeş | Claude | Tabu Search (Task 5) | Explanation of the next step, list of topics to learn and a step-by-step plan for the neighbourhood moves (relocate, swap, 2-opt, 2-opt*), their delta formulas, the tabu search loop and the tests (no code) |
+| 2026-11-29 | Zehra Gebeş | Claude | Tabu Search (Task 5) | Review of the neighbourhood moves, the tabu search, its tests and the M2 demo script: all tests pass; points to improve reported (unused no-improvement counter, missing comments on design decisions, references and complexity, demo not handling a run without a feasible solution). No code changes by Claude |
+| 2026-11-29 | Kubilay Karaca | — | Tabu Search (Task 5) | Statement by Kubilay Karaca: the neighbourhood moves (`src/neighborhoods.py`), their tests (`scripts/test_neighborhoods.py`) and the demo script (`scripts/demo_m2.py`) were written by him without any AI tool |
+| 2026-11-29 | Zehra Gebeş | — | Tabu Search (Task 5) | Statement by Zehra Gebeş (confirmed via Kubilay Karaca): the tabu search (`src/tabu_search.py`) and its tests (`scripts/test_tabu_search.py`) were written by her without any AI tool |
+| 2026-11-29 | Kubilay Karaca | Claude | Tabu Search (Task 5) | Second review after our fixes (design decisions, references and complexity added as comments; max_no_improve stopping rule; demo handles a run without a feasible solution): all tests pass. No code changes by Claude |
+| 2026-11-29 | Zehra Gebeş | Claude | README | README section on the tabu search, its test and demo commands, example results and the project layout updated by Claude |
 
 ## 7. External sources suggested by the AI tool
 
@@ -141,3 +153,6 @@ All of these must also appear in the reference list of the report if they were u
 | M. Chiarandini, vehicle routing lecture slides (DM204, University of Southern Denmark) | Bin Packing connection |
 | CVRPLIB (galgos.inf.puc-rio.br/cvrplib), Set A – Augerat et al., 1995 | Benchmark instances and best-known solutions (Task 2a) |
 | G. Clarke, J. W. Wright, "Scheduling of vehicles from a central depot to a number of delivery points", Operations Research 12(4), 568–581, 1964 | Clarke–Wright savings algorithm (Task 3) |
+| F. Glover, "Tabu Search – Part I", ORSA Journal on Computing 1(3), 1989 | Tabu search (Task 5) |
+| M. Gendreau, A. Hertz, G. Laporte, "A Tabu Search Heuristic for the Vehicle Routing Problem", Management Science 40(10), 1994 | Tabu search for the CVRP, adaptive capacity penalty (Task 5) |
+| J.-Y. Potvin, J.-M. Rousseau, "An exchange heuristic for routeing problems with time windows", Journal of the Operational Research Society 46, 1995 | 2-opt* move (Task 5) |
