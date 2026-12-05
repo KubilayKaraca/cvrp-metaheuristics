@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+results/quick_*
+figures/quick_*
+report/tables/quick_*

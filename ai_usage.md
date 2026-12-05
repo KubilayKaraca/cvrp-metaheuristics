@@ -29,6 +29,7 @@ No other AI tools (e.g. ChatGPT, Copilot) have been used so far.
 | Planning of the remaining work | Claude | Division of the remaining work into four parts, schedule until the final submission, check of the parts against the deliverables in Section 5 of the description | Division of work decided by the team |
 | Genetic Algorithm with giant tour and Split (Task 4) | Claude | Step-by-step plan, list of topics to learn, design suggestions (fleet-limited Split with penalised capacity, default penalty, operators, replacement, optional memetic local search), review of our code; no code used | Code written by the team (Kubilay Karaca: Split; Tuana Pektaş: Split tests; Zehra Gebeş: genetic algorithm; Elif Ozan: genetic algorithm tests); no AI tool used for writing the code |
 | Tiny instances with exact optimum and complexity analysis (Task 2c, Task 6) | Claude | Step-by-step plan, list of topics to learn, suggested settings (tiny-instance parameters and seeds, difference method for timing), review of our code; no code used | Code written by the team (Kubilay Karaca: instance generator, tiny instances, exact solver; Zehra Gebeş: exact solver tests; Tuana Pektaş: tiny-instance experiment; Elif Ozan: complexity measurements); no AI tool used for writing the code |
+| Experiments, tables and plots (Task 7) | Claude | Step-by-step plan, list of topics to learn with suggested sources, design suggestions (incremental saving and resume, quick mode, definition of a Bosphorus crossing, no-penalty comparison, pairing for the statistical tests), review of our code; no code used | Code written by the team (Kubilay Karaca: shared helpers and experiment runner; Tuana Pektaş: summary table and convergence plot; Elif Ozan: route map and parameter study; Zehra Gebeş: statistical tests); no AI tool used for writing the code |
 
 ## 3. Example prompts
 
@@ -78,6 +79,13 @@ Every file in the repository, and who or what produced it.
 | `scripts/test_exact.py` | Own code (Zehra Gebeş) – tests for the exact solver (hand example, independent brute force on n = 7, comparison with the heuristics) and writing of the optimal .sol files |
 | `scripts/run_tiny.py` | Own code (Tuana Pektaş) – tiny-instance experiment: Clarke–Wright, tabu search and memetic GA with 10 seeds and equal time budget |
 | `scripts/measure_complexity.py` | Own code (Elif Ozan) – time per iteration/generation for growing n, delta vs. full re-evaluation, log–log plot and slopes |
+| `src/experiment_io.py` | Own code (Kubilay Karaca) – shared helpers: load an instance with its distance matrix, read the best-known cost, folder paths, list of the main instances |
+| `scripts/run_experiments.py` | Own code (Kubilay Karaca) – main experiment: Clarke–Wright, tabu search and memetic GA, 10 seeds, equal time budgets, incremental saving and resume, `--quick` mode |
+| `scripts/summarize_results.py` | Own code (Tuana Pektaş) – summary table (best, mean, standard deviation, gaps, runtime) as CSV, console table and LaTeX rows |
+| `scripts/plot_convergence.py` | Own code (Tuana Pektaş) – convergence curves (every seed and the median) for one instance |
+| `scripts/plot_routes.py` | Own code (Elif Ozan) – MediDrone route maps, Bosphorus-crossing statistics and comparison with a run without the crossing penalty |
+| `scripts/parameter_study.py` | Own code (Elif Ozan) – parameter study: tabu tenure and GA mutation rate on A-n45-k6 |
+| `scripts/stat_tests.py` | Own code (Zehra Gebeş) – Wilcoxon signed-rank and Mann–Whitney U tests between tabu search and the memetic GA |
 | `scripts/build_m1.sh` | Written by Claude (AI) |
 
 **External data (not modified)**
@@ -174,6 +182,11 @@ the same way (own / adapted from …).
 | 2026-12-05 | Kubilay Karaca | Claude | README | README sections on the tiny instances with exact optimum and on the complexity analysis (commands in order, results tables, measured slopes) and the project layout updated by Claude |
 | 2026-12-05 | Kubilay Karaca | Claude | Tiny instances and complexity (Task 2c, Task 6) | Third review after our fixes (docstrings of `make_tiny_instances.py` and `run_tiny.py` list n = 7–12; x-axis of the log–log plot labelled with the measured n values) and of the new measurement: the plot is readable and the slopes are close to the previous run. No open points. No code changes by Claude |
 | 2026-12-05 | Kubilay Karaca | Claude | README | Slope table of the complexity section updated by Claude to the new measurement |
+| 2026-12-05 | Kubilay Karaca | Claude | Experiments (Task 7) | Explanation of the next step, list of topics to learn with suggested sources, and a step-by-step plan for the experiment, summary, plot and test scripts (no code) |
+| 2026-12-05 | Team | — | Experiments (Task 7) | Statement by the team (confirmed via Kubilay Karaca): `src/experiment_io.py` and `scripts/run_experiments.py` (Kubilay Karaca), `scripts/summarize_results.py` and `scripts/plot_convergence.py` (Tuana Pektaş), `scripts/plot_routes.py` and `scripts/parameter_study.py` (Elif Ozan) and `scripts/stat_tests.py` (Zehra Gebeş) were written without any AI tool; `scipy` was added to `requirements.txt` by the team |
+| 2026-12-05 | Kubilay Karaca | Claude | Experiments (Task 7) | Review of the seven files by running every script in `--quick` mode: all scripts run, resume skips finished runs, tables and figures are produced. Points reported: the legend of the convergence plot covers part of the GA curve; the Mann–Whitney test returns p = nan when both algorithms give identical costs; the pooled medians and the raw-cost Wilcoxon test mix instances of different scale (the relative differences should be used); the no-penalty comparison uses a single seed. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Experiments (Task 7) | Second review after our fixes (legend of the convergence plot moved above the plot; Mann–Whitney reports p = 1 for identical results; Wilcoxon test only on relative differences; no-penalty comparison labelled as a single run and cached): all scripts run in `--quick` mode, the cache is reused on the second run. No open points. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | README | README section on the experiments (protocol, commands in order, output files, notes on quick mode, crossing definition and statistical tests) and the project layout updated by Claude |
 
 ## 7. External sources suggested by the AI tool
 
@@ -199,3 +212,6 @@ All of these must also appear in the reference list of the report if they were u
 | T. Vidal, "Split algorithm in O(n) for the capacitated vehicle routing problem", Computers & Operations Research, 2016 | Faster Split (suggested; not used so far) |
 | M. Held, R. M. Karp, "A dynamic programming approach to sequencing problems", Journal of SIAM 10(1), 196–210, 1962 | Exact solver for the tiny instances (Task 2c) |
 | P. Toth, D. Vigo (eds.), *Vehicle Routing: Problems, Methods, and Applications*, 2nd ed., SIAM, 2014 | Exact methods (suggested; listed in the project description) |
+| D. S. Johnson, "A Theoretician's Guide to the Experimental Analysis of Algorithms", 2002 | Design and reporting of the experiments (Task 7) |
+| F. Wilcoxon, "Individual Comparisons by Ranking Methods", Biometrics Bulletin 1(6), 80–83, 1945 | Wilcoxon signed-rank test (Task 7 bonus) |
+| J. Demšar, "Statistical Comparisons of Classifiers over Multiple Data Sets", Journal of Machine Learning Research 7, 2006 | Statistical tests over several instances (Task 7 bonus) |

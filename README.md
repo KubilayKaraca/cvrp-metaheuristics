@@ -257,6 +257,47 @@ Slopes from our run (n = 25 … 400):
 At n = 400 the delta evaluation is about 80 times faster than the full re-evaluation. Measured
 times depend on the computer; the slopes should be similar on other machines.
 
+## Experiments (Task 7)
+
+Protocol (`scripts/run_experiments.py`): the four benchmarks and the MediDrone instance;
+Clarke–Wright once per instance; tabu search and the memetic GA with seeds 1–10 and the same
+wall-clock budget per instance (30 s for n ≤ 50, 60 s otherwise, start-up included). Every
+solution is validated by the feasibility checker. Results are written after every run, so an
+interrupted experiment continues where it stopped when the same command is run again.
+
+Run, in this order (each works from any folder):
+
+```bash
+python scripts/run_experiments.py                         # main experiment (~80 min)
+python scripts/summarize_results.py                       # summary table
+python scripts/plot_convergence.py --instance A-n45-k6    # convergence curves
+python scripts/plot_routes.py                             # MediDrone route maps and crossings (~1 min)
+python scripts/parameter_study.py --study all             # tabu tenure and GA mutation rate (~17 min)
+python scripts/stat_tests.py                              # Wilcoxon and Mann–Whitney tests (needs scipy)
+```
+
+| Script | Output |
+|---|---|
+| `run_experiments.py` | `results/experiments.csv` (one row per run), `results/convergence.csv` (best cost over time), `results/best_routes.json` (best solution per instance and algorithm), `results/hardware.txt` |
+| `summarize_results.py` | `results/summary.csv` (best, mean, standard deviation, gaps, runtime) and `report/tables/results_table.tex` |
+| `plot_convergence.py` | `figures/convergence_A-n45-k6.png` and `.pdf` |
+| `plot_routes.py` | `figures/medidrone_routes.png` and `.pdf`, `results/medidrone_crossings.csv`, `results/medidrone_nopenalty_route.json` |
+| `parameter_study.py` | `results/param_tenure.csv`, `results/param_mutation.csv`, `figures/param_tenure.png`, `figures/param_mutation.png` (and `.pdf`) |
+| `stat_tests.py` | `results/stat_tests.csv` |
+
+Notes:
+
+- `--quick` (`run_experiments.py`, `plot_routes.py`, `parameter_study.py`) runs a short test with
+  2 seeds and 2 s per run and writes `quick_*` files; the other scripts read them with
+  `--input results/quick_….csv`. The `quick_*` files are not part of the results.
+- A route crosses the Bosphorus if it has an edge between the two sides (x < 500 and x ≥ 500);
+  the depot at (500, 500) counts as Asian, so every route to European customers crosses twice.
+- `plot_routes.py` also solves the MediDrone instance once without the crossing penalty (tabu
+  search, seed 1, 60 s) for comparison; the result is cached, and `--rerun-no-penalty` repeats it.
+- `stat_tests.py` pairs tabu search and the GA by (instance, seed) for the Wilcoxon test and uses
+  relative differences, because the instances differ in scale; the per-instance Mann–Whitney
+  tests need no pairing.
+
 ## Project layout
 
 ```
@@ -272,18 +313,22 @@ src/                 Python source code
   genetic_algorithm.py  genetic algorithm (giant tour + Split, optional memetic local search)
   instance_gen.py    random instance generator, .vrp and .sol writers
   exact.py           exact solver for small instances (Held–Karp + set-partitioning DP)
+  experiment_io.py   shared helpers for the experiment scripts
   distances.py       MediDrone distance (Euclidean + Bosphorus penalty)
 instances/           CVRPLIB benchmarks (.vrp, .sol), our MediDrone instance and the tiny
                      instances with their exact optima (tiny_n7 … tiny_n12)
-results/             raw results (CSV)
+results/             raw results (CSV, JSON)
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
+report/tables/       LaTeX tables generated from the results
 scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
                      test_clarke_wright.py, test_neighborhoods.py, test_tabu_search.py,
                      test_split.py, test_genetic_algorithm.py, test_exact.py),
                      the Milestone 2 demo (demo_m2.py), tiny instances (make_tiny_instances.py,
-                     run_tiny.py) and complexity measurements (measure_complexity.py)
+                     run_tiny.py), complexity measurements (measure_complexity.py) and the
+                     experiments (run_experiments.py, summarize_results.py,
+                     plot_convergence.py, plot_routes.py, parameter_study.py, stat_tests.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: experiment scripts for the benchmarks and the MediDrone instance.
+Planned next: run the full experiments and add their results here; final report and slides.
