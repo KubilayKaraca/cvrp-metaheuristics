@@ -142,6 +142,51 @@ Example output of `demo_m2.py` (seed 42, 10 s):
 With a time limit the number of iterations depends on the computer, so results on the larger
 instances can differ between runs; with `max_iterations` a seeded run is fully reproducible.
 
+## Split and Genetic Algorithm (Task 4)
+
+`src/split.py` decodes a giant tour (a permutation of all customers without route delimiters)
+into routes:
+
+- `split_basic`: the classical Split of Prins (2004) – shortest path in a DAG over the tour
+  positions, unlimited fleet and hard capacity Q; O(n·L) time, where L is the maximum number of
+  customers per route;
+- `split`: the version used by the genetic algorithm – at most K routes, and capacity overload
+  is allowed with the penalty λ · (overload), with λ = the largest distance in the instance by
+  default; O(K·n·L) time.
+
+`src/genetic_algorithm.py` implements the genetic algorithm on giant tours: one individual from
+Clarke–Wright and random permutations as the initial population, binary tournament selection,
+order crossover (OX), inversion mutation, generational replacement with elitism and rejection of
+duplicate tours. With `memetic=True` every child is improved by a short relocate/swap local
+search that reuses the moves of `src/neighborhoods.py`; this memetic GA is the configuration for
+the experiments, the pure GA (`memetic=False`) is kept for comparison. The design decisions,
+references and complexity are described at the top of each file.
+
+Run the tests (each works from any folder):
+
+```bash
+python scripts/test_split.py              # Split on a small example, best-known tours and random tours
+python scripts/test_genetic_algorithm.py  # operators, reproducibility, benchmarks and MediDrone (~2 min)
+```
+
+Expected last lines: `All Split tests passed successfully.` and
+`All Genetic Algorithm tests passed successfully.`
+
+Example output of `test_genetic_algorithm.py` (seed 42; 10 s per instance, 20 s for the
+memetic GA on A-n45-k6):
+
+| Instance | Pure GA | Memetic GA | BKS |
+|---|---|---|---|
+| A-n32-k5 | 829 | 784 | 784 |
+| A-n45-k6 | 1260 | 1009 | 944 |
+| A-n60-k9 | 1408 | 1400 | 1354 |
+| A-n80-k10 | 1840 | 1834 | 1763 |
+| MediDrone (seed 19409) | 17816.46 | 17642.91 | – |
+
+All solutions have at most K routes and are validated by the feasibility checker. As with tabu
+search, results under a time limit depend on the computer; with `max_generations` a seeded run
+is fully reproducible.
+
 ## Project layout
 
 ```
@@ -153,14 +198,17 @@ src/                 Python source code
   clarke_wright.py   Clarke–Wright savings algorithm
   neighborhoods.py   relocate, swap, 2-opt and 2-opt* moves with delta evaluation
   tabu_search.py     tabu search metaheuristic
+  split.py           giant tour <-> routes, Split decoders (classical and fleet-limited)
+  genetic_algorithm.py  genetic algorithm (giant tour + Split, optional memetic local search)
   distances.py       MediDrone distance (Euclidean + Bosphorus penalty)
 instances/           CVRPLIB benchmarks (.vrp, .sol) and our MediDrone instance
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
 scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
-                     test_clarke_wright.py, test_neighborhoods.py, test_tabu_search.py)
+                     test_clarke_wright.py, test_neighborhoods.py, test_tabu_search.py,
+                     test_split.py, test_genetic_algorithm.py)
                      and the Milestone 2 demo (demo_m2.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: GA with Split, small instances with exact optima, experiment scripts.
+Planned next: small instances with exact optima, experiment scripts.

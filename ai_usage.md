@@ -26,6 +26,8 @@ No other AI tools (e.g. ChatGPT, Copilot) have been used so far.
 | Feasibility checker (Section 5 of the description) | Claude | Step-by-step plan, list of topics to learn, review of our code; no code used | Code written by the team (Tuana Pektaş) |
 | Clarke–Wright savings algorithm (Task 3) | Claude | Step-by-step plan, list of topics to learn, a hand-calculated test example (expected routes and costs), review of our code; no code used | Code written by the team (Elif Ozan) |
 | Tabu Search with relocate, swap, 2-opt and 2-opt* moves (Task 5) | Claude | Step-by-step plan, list of topics to learn, delta formulas, review of our code; no code used | Code written by the team (Kubilay Karaca: neighbourhood moves, their tests and the demo; Zehra Gebeş: tabu search and its tests); no AI tool used for writing the code |
+| Planning of the remaining work | Claude | Division of the remaining work into four parts, schedule until the final submission, check of the parts against the deliverables in Section 5 of the description | Division of work decided by the team |
+| Genetic Algorithm with giant tour and Split (Task 4) | Claude | Step-by-step plan, list of topics to learn, design suggestions (fleet-limited Split with penalised capacity, default penalty, operators, replacement, optional memetic local search), review of our code; no code used | Code written by the team (Kubilay Karaca: Split; Tuana Pektaş: Split tests; Zehra Gebeş: genetic algorithm; Elif Ozan: genetic algorithm tests); no AI tool used for writing the code |
 
 ## 3. Example prompts
 
@@ -65,6 +67,10 @@ Every file in the repository, and who or what produced it.
 | `scripts/test_neighborhoods.py` | Own code (Kubilay Karaca) – random-move tests comparing each delta with a full recomputation |
 | `scripts/test_tabu_search.py` | Own code (Zehra Gebeş) – tests on a small example, the benchmarks and the MediDrone instance, and a reproducibility test |
 | `scripts/demo_m2.py` | Own code (Kubilay Karaca) – Milestone 2 demo on A-n32-k5 (Clarke–Wright and tabu search) |
+| `src/split.py` | Own code (Kubilay Karaca), Split adapted from Prins (2004) – giant-tour conversion, classical Split and fleet-limited Split with penalised capacity |
+| `scripts/test_split.py` | Own code (Tuana Pektaş) – tests for both Split versions: small example, best-known solutions of the benchmarks, random tours |
+| `src/genetic_algorithm.py` | Own code (Zehra Gebeş), adapted from Prins (2004) and Eiben & Smith (2015) – genetic algorithm with tournament selection, order crossover, inversion mutation, elitism, duplicate rejection and optional memetic local search |
+| `scripts/test_genetic_algorithm.py` | Own code (Elif Ozan) – operator tests (hand-checked crossover example), reproducibility test, runs on the benchmarks and the MediDrone instance |
 | `scripts/build_m1.sh` | Written by Claude (AI) |
 
 **External data (not modified)**
@@ -136,6 +142,12 @@ the same way (own / adapted from …).
 | 2026-11-29 | Zehra Gebeş | — | Tabu Search (Task 5) | Statement by Zehra Gebeş (confirmed via Kubilay Karaca): the tabu search (`src/tabu_search.py`) and its tests (`scripts/test_tabu_search.py`) were written by her without any AI tool |
 | 2026-11-29 | Kubilay Karaca | Claude | Tabu Search (Task 5) | Second review after our fixes (design decisions, references and complexity added as comments; max_no_improve stopping rule; demo handles a run without a feasible solution): all tests pass. No code changes by Claude |
 | 2026-11-29 | Zehra Gebeş | Claude | README | README section on the tabu search, its test and demo commands, example results and the project layout updated by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Planning | Division of the remaining work into four parts, order and schedule until the final submission, check of the parts against the deliverables in Section 5 of the description |
+| 2026-12-05 | Kubilay Karaca | Claude | Genetic Algorithm and Split (Task 4) | List of topics to learn with suggested sources, and a step-by-step plan for Split, the genetic algorithm and their tests (no code). Claude computed the capacity slack of each instance and suggested a fleet-limited Split with penalised capacity because of the small slack of A-n45-k6 |
+| 2026-12-05 | Team | — | Genetic Algorithm and Split (Task 4) | Statement by the team (confirmed via Kubilay Karaca): `src/split.py` (Kubilay Karaca), `scripts/test_split.py` (Tuana Pektaş), `src/genetic_algorithm.py` (Zehra Gebeş) and `scripts/test_genetic_algorithm.py` (Elif Ozan) were written without any AI tool |
+| 2026-12-05 | Kubilay Karaca | Claude | Genetic Algorithm and Split (Task 4) | Review of Split, the genetic algorithm and their tests: all tests pass. Points reported: the pure GA does not improve on its Clarke–Wright starting solution on A-n60-k9, A-n80-k10 and the MediDrone instance within 10 s (the memetic GA does); the cost of the memetic local search is missing from the complexity note; the memetic test may fail on slower computers. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Genetic Algorithm and Split (Task 4) | Second review after our fixes (memetic GA named as the configuration for the experiments, complexity of the memetic local search added, memetic test turned into a warning with 20 s for A-n45-k6): all tests pass. One point reported: most of the design-decision notes at the top of `src/genetic_algorithm.py` were removed during the edit. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | README | README section on Split and the genetic algorithm, its test commands, example results and the project layout updated by Claude |
 
 ## 7. External sources suggested by the AI tool
 
@@ -156,3 +168,6 @@ All of these must also appear in the reference list of the report if they were u
 | F. Glover, "Tabu Search – Part I", ORSA Journal on Computing 1(3), 1989 | Tabu search (Task 5) |
 | M. Gendreau, A. Hertz, G. Laporte, "A Tabu Search Heuristic for the Vehicle Routing Problem", Management Science 40(10), 1994 | Tabu search for the CVRP, adaptive capacity penalty (Task 5) |
 | J.-Y. Potvin, J.-M. Rousseau, "An exchange heuristic for routeing problems with time windows", Journal of the Operational Research Society 46, 1995 | 2-opt* move (Task 5) |
+| C. Prins, "A simple and effective evolutionary algorithm for the vehicle routing problem", Computers & Operations Research 31(12), 1985–2002, 2004 | Giant-tour representation, Split, genetic algorithm (Task 4) |
+| A. E. Eiben, J. E. Smith, *Introduction to Evolutionary Computing*, 2nd ed., Springer, 2015 | Selection, crossover and mutation operators (Task 4) |
+| T. Vidal, "Split algorithm in O(n) for the capacitated vehicle routing problem", Computers & Operations Research, 2016 | Faster Split (suggested; not used so far) |
