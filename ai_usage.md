@@ -28,6 +28,7 @@ No other AI tools (e.g. ChatGPT, Copilot) have been used so far.
 | Tabu Search with relocate, swap, 2-opt and 2-opt* moves (Task 5) | Claude | Step-by-step plan, list of topics to learn, delta formulas, review of our code; no code used | Code written by the team (Kubilay Karaca: neighbourhood moves, their tests and the demo; Zehra Gebeş: tabu search and its tests); no AI tool used for writing the code |
 | Planning of the remaining work | Claude | Division of the remaining work into four parts, schedule until the final submission, check of the parts against the deliverables in Section 5 of the description | Division of work decided by the team |
 | Genetic Algorithm with giant tour and Split (Task 4) | Claude | Step-by-step plan, list of topics to learn, design suggestions (fleet-limited Split with penalised capacity, default penalty, operators, replacement, optional memetic local search), review of our code; no code used | Code written by the team (Kubilay Karaca: Split; Tuana Pektaş: Split tests; Zehra Gebeş: genetic algorithm; Elif Ozan: genetic algorithm tests); no AI tool used for writing the code |
+| Tiny instances with exact optimum and complexity analysis (Task 2c, Task 6) | Claude | Step-by-step plan, list of topics to learn, suggested settings (tiny-instance parameters and seeds, difference method for timing), review of our code; no code used | Code written by the team (Kubilay Karaca: instance generator, tiny instances, exact solver; Zehra Gebeş: exact solver tests; Tuana Pektaş: tiny-instance experiment; Elif Ozan: complexity measurements); no AI tool used for writing the code |
 
 ## 3. Example prompts
 
@@ -71,6 +72,12 @@ Every file in the repository, and who or what produced it.
 | `scripts/test_split.py` | Own code (Tuana Pektaş) – tests for both Split versions: small example, best-known solutions of the benchmarks, random tours |
 | `src/genetic_algorithm.py` | Own code (Zehra Gebeş), adapted from Prins (2004) and Eiben & Smith (2015) – genetic algorithm with tournament selection, order crossover, inversion mutation, elitism, duplicate rejection and optional memetic local search |
 | `scripts/test_genetic_algorithm.py` | Own code (Elif Ozan) – operator tests (hand-checked crossover example), reproducibility test, runs on the benchmarks and the MediDrone instance |
+| `src/instance_gen.py` | Own code (Kubilay Karaca) – random instance generator and writers for .vrp and .sol files |
+| `scripts/make_tiny_instances.py` | Own code (Kubilay Karaca) – generates the tiny instances (n = 7, 8, 9) and checks that they read back correctly |
+| `src/exact.py` | Own code (Kubilay Karaca), method from Held & Karp (1962) – exact solver for small instances (Held–Karp route costs and set-partitioning DP) |
+| `scripts/test_exact.py` | Own code (Zehra Gebeş) – tests for the exact solver (hand example, independent brute force on n = 7, comparison with the heuristics) and writing of the optimal .sol files |
+| `scripts/run_tiny.py` | Own code (Tuana Pektaş) – tiny-instance experiment: Clarke–Wright, tabu search and memetic GA with 10 seeds and equal time budget |
+| `scripts/measure_complexity.py` | Own code (Elif Ozan) – time per iteration/generation for growing n, delta vs. full re-evaluation, log–log plot and slopes |
 | `scripts/build_m1.sh` | Written by Claude (AI) |
 
 **External data (not modified)**
@@ -91,6 +98,18 @@ Every file in the repository, and who or what produced it.
 | `figures/medidrone_instance.png`, `figures/medidrone_instance.pdf` | `src/plot_instance.py` – map of the instance |
 | `report/m1/values.tex` | `src/m1_values.py` – numbers used in the draft report |
 | `report/m1/m1.pdf` | `scripts/build_m1.sh` – compiled first draft of the Milestone 1 report |
+
+**Generated output (produced by running our own code)**
+
+| File | Produced by |
+|---|---|
+| `instances/tiny_n7.vrp`, `tiny_n8.vrp`, `tiny_n9.vrp` | `scripts/make_tiny_instances.py` – tiny instances (seed = 19409 + n) |
+| `instances/tiny_n7.sol`, `tiny_n8.sol`, `tiny_n9.sol` | `scripts/test_exact.py` – exact optimum of each tiny instance |
+| `results/tiny_results.csv` | `scripts/run_tiny.py` – raw results of the tiny-instance experiment |
+| `results/complexity.csv` | `scripts/measure_complexity.py` – measured times and delta speed-up |
+| `figures/complexity_loglog.png`, `figures/complexity_loglog.pdf` | `scripts/measure_complexity.py` – log–log plot |
+| `instances/tiny_n10.vrp`, `tiny_n11.vrp`, `tiny_n12.vrp` | `scripts/make_tiny_instances.py` – additional tiny instances (seed = 19409 + n) |
+| `instances/tiny_n10.sol`, `tiny_n11.sol`, `tiny_n12.sol` | `scripts/test_exact.py` – exact optimum of each additional tiny instance |
 
 **Documents and configuration**
 
@@ -148,6 +167,13 @@ the same way (own / adapted from …).
 | 2026-12-05 | Kubilay Karaca | Claude | Genetic Algorithm and Split (Task 4) | Review of Split, the genetic algorithm and their tests: all tests pass. Points reported: the pure GA does not improve on its Clarke–Wright starting solution on A-n60-k9, A-n80-k10 and the MediDrone instance within 10 s (the memetic GA does); the cost of the memetic local search is missing from the complexity note; the memetic test may fail on slower computers. No code changes by Claude |
 | 2026-12-05 | Kubilay Karaca | Claude | Genetic Algorithm and Split (Task 4) | Second review after our fixes (memetic GA named as the configuration for the experiments, complexity of the memetic local search added, memetic test turned into a warning with 20 s for A-n45-k6): all tests pass. One point reported: most of the design-decision notes at the top of `src/genetic_algorithm.py` were removed during the edit. No code changes by Claude |
 | 2026-12-05 | Kubilay Karaca | Claude | README | README section on Split and the genetic algorithm, its test commands, example results and the project layout updated by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Tiny instances and complexity (Task 2c, Task 6) | Explanation of the next step, list of topics to learn with suggested sources, and a step-by-step plan (no code), including suggested tiny-instance settings (coordinates 0–100, demands 1–30, Q = 50, seed = 19409 + n), an independent brute-force check and the difference method for timing |
+| 2026-12-05 | Team | — | Tiny instances and complexity (Task 2c, Task 6) | Statement by the team (confirmed via Kubilay Karaca): `src/instance_gen.py`, `scripts/make_tiny_instances.py` and `src/exact.py` (Kubilay Karaca), `scripts/test_exact.py` (Zehra Gebeş), `scripts/run_tiny.py` (Tuana Pektaş) and `scripts/measure_complexity.py` (Elif Ozan) were written without any AI tool |
+| 2026-12-05 | Kubilay Karaca | Claude | Tiny instances and complexity (Task 2c, Task 6) | Review of the six files; all scripts run and all tests pass (exact solver equal to brute force on n = 7). Points reported: Clarke–Wright is already optimal on tiny_n7 and tiny_n9, so reaching the optimum there is trivial for tabu search and the GA (both start from Clarke–Wright); the measured slopes of the pure GA (1.54) and of the delta speed-up (0.76) are below the theory and need an explanation in the report; the summary print of `run_tiny.py` fails if an algorithm finds no feasible solution. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Tiny instances and complexity (Task 2c, Task 6) | Second review after our fixes (tiny instances n = 10, 11, 12 added; summary print of `run_tiny.py` handles a run without a feasible solution) and of the output files: all tests pass, the tiny instances are reproduced exactly from their seeds, all results checked. Minor points reported: the docstrings of `make_tiny_instances.py` and `run_tiny.py` still mention only n = 7, 8, 9; the x-axis labels of the log–log plot overlap. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | README | README sections on the tiny instances with exact optimum and on the complexity analysis (commands in order, results tables, measured slopes) and the project layout updated by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Tiny instances and complexity (Task 2c, Task 6) | Third review after our fixes (docstrings of `make_tiny_instances.py` and `run_tiny.py` list n = 7–12; x-axis of the log–log plot labelled with the measured n values) and of the new measurement: the plot is readable and the slopes are close to the previous run. No open points. No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | README | Slope table of the complexity section updated by Claude to the new measurement |
 
 ## 7. External sources suggested by the AI tool
 
@@ -171,3 +197,5 @@ All of these must also appear in the reference list of the report if they were u
 | C. Prins, "A simple and effective evolutionary algorithm for the vehicle routing problem", Computers & Operations Research 31(12), 1985–2002, 2004 | Giant-tour representation, Split, genetic algorithm (Task 4) |
 | A. E. Eiben, J. E. Smith, *Introduction to Evolutionary Computing*, 2nd ed., Springer, 2015 | Selection, crossover and mutation operators (Task 4) |
 | T. Vidal, "Split algorithm in O(n) for the capacitated vehicle routing problem", Computers & Operations Research, 2016 | Faster Split (suggested; not used so far) |
+| M. Held, R. M. Karp, "A dynamic programming approach to sequencing problems", Journal of SIAM 10(1), 196–210, 1962 | Exact solver for the tiny instances (Task 2c) |
+| P. Toth, D. Vigo (eds.), *Vehicle Routing: Problems, Methods, and Applications*, 2nd ed., SIAM, 2014 | Exact methods (suggested; listed in the project description) |

@@ -187,6 +187,76 @@ All solutions have at most K routes and are validated by the feasibility checker
 search, results under a time limit depend on the computer; with `max_generations` a seeded run
 is fully reproducible.
 
+## Tiny instances with exact optimum (Task 2c)
+
+`src/instance_gen.py` generates random instances and writes them as `.vrp` and `.sol` files.
+The tiny instances `instances/tiny_n7.vrp` … `tiny_n12.vrp` use the rule: depot at (50, 50),
+customer coordinates 0–100 (EUC_2D), demands 1–30, Q = 50, K = ⌈Σq / Q⌉ + 1 and
+seed = 19409 + n.
+
+`src/exact.py` solves them to optimality: Held–Karp dynamic programming gives the shortest
+route for every capacity-feasible subset of customers, and a set-partitioning DP picks the best
+split into at most K routes; O(2ⁿ·n²) + O(K·3ⁿ) time, limited to n ≤ 12.
+
+Run, in this order (each works from any folder):
+
+```bash
+python scripts/make_tiny_instances.py   # writes instances/tiny_n7.vrp … tiny_n12.vrp
+python scripts/test_exact.py            # exact solver tests; writes the optima to instances/tiny_n*.sol
+python scripts/run_tiny.py              # Clarke–Wright, tabu search, memetic GA -> results/tiny_results.csv (~3 min)
+```
+
+`test_exact.py` checks the solver on a hand-calculated example, against an independent brute
+force on tiny_n7, with the feasibility checker, and against the heuristics. `run_tiny.py` runs
+tabu search and the memetic GA with seeds 1–10 and the same time budget (1.5 s per run).
+
+Results (`results/tiny_results.csv`):
+
+| Instance | K | Optimum | Clarke–Wright | Tabu search at optimum | Memetic GA at optimum |
+|---|---|---|---|---|---|
+| tiny_n7 | 3 | 302 | 302 (optimal) | 10/10 | 10/10 |
+| tiny_n8 | 4 | 409 | 419 | 10/10 | 10/10 |
+| tiny_n9 | 4 | 370 | 370 (optimal) | 10/10 | 10/10 |
+| tiny_n10 | 5 | 397 | 404 | 10/10 | 10/10 |
+| tiny_n11 | 4 | 372 | 372 (optimal) | 10/10 | 10/10 |
+| tiny_n12 | 7 | 516 | 529 | 10/10 | 10/10 |
+
+Both metaheuristics start from Clarke–Wright, so on tiny_n7, tiny_n9 and tiny_n11 reaching the
+optimum is already given by the starting solution; tiny_n8, tiny_n10 and tiny_n12 are the
+informative cases.
+
+## Complexity analysis (Task 6)
+
+`scripts/measure_complexity.py` generates instances with n = 25, 50, 100, 200 (and 400 with
+`--include-400`), Q = 100, demands 1–30 and coordinates 0–1000, and measures
+
+- the time per iteration of tabu search and per generation of the pure and the memetic GA
+  (population 30), using the difference (T(2M) − T(M)) / M to remove the start-up cost, median
+  of 3 repeats;
+- the time to evaluate all relocate moves of a solution with the O(1) delta and with a full
+  re-evaluation (copy + `total_cost`).
+
+It prints the hardware, writes `results/complexity.csv` and draws
+`figures/complexity_loglog.png` and `.pdf` with the fitted log–log slopes.
+
+```bash
+python scripts/measure_complexity.py --include-400   # several minutes
+```
+
+Slopes from our run (n = 25 … 400):
+
+| Measurement | Measured slope | Theory |
+|---|---|---|
+| Tabu search, per iteration | 2.02 | 2 |
+| Pure GA, per generation | 1.66 | 2 |
+| Memetic GA, per generation | 1.96 | 2 |
+| Relocate moves with delta | 2.00 | 2 |
+| Relocate moves with full re-evaluation | 2.91 | 3 |
+| Speed-up of delta over full re-evaluation | 0.91 | 1 |
+
+At n = 400 the delta evaluation is about 80 times faster than the full re-evaluation. Measured
+times depend on the computer; the slopes should be similar on other machines.
+
 ## Project layout
 
 ```
@@ -200,15 +270,20 @@ src/                 Python source code
   tabu_search.py     tabu search metaheuristic
   split.py           giant tour <-> routes, Split decoders (classical and fleet-limited)
   genetic_algorithm.py  genetic algorithm (giant tour + Split, optional memetic local search)
+  instance_gen.py    random instance generator, .vrp and .sol writers
+  exact.py           exact solver for small instances (Held–Karp + set-partitioning DP)
   distances.py       MediDrone distance (Euclidean + Bosphorus penalty)
-instances/           CVRPLIB benchmarks (.vrp, .sol) and our MediDrone instance
+instances/           CVRPLIB benchmarks (.vrp, .sol), our MediDrone instance and the tiny
+                     instances with their exact optima (tiny_n7 … tiny_n12)
+results/             raw results (CSV)
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
 scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
                      test_clarke_wright.py, test_neighborhoods.py, test_tabu_search.py,
-                     test_split.py, test_genetic_algorithm.py)
-                     and the Milestone 2 demo (demo_m2.py)
+                     test_split.py, test_genetic_algorithm.py, test_exact.py),
+                     the Milestone 2 demo (demo_m2.py), tiny instances (make_tiny_instances.py,
+                     run_tiny.py) and complexity measurements (measure_complexity.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: small instances with exact optima, experiment scripts.
+Planned next: experiment scripts for the benchmarks and the MediDrone instance.
