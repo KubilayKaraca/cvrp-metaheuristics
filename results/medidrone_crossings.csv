@@ -1,0 +1,4 @@
+scenario,crossing_penalty,cost_penalized,cost_euclidean,total_routes,crossing_edges,crossing_routes,asia_only_routes,europe_only_routes,mixed_routes
+TabuSearch_P150,150.0,17376.72,14976.72,17,16,8,9,8,0
+MemeticGA_P150,150.0,17341.54,14941.54,17,16,8,9,8,0
+TabuSearch_P0_single_run,0.0,17422.20,15022.20,17,16,8,9,8,0

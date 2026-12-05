@@ -1,0 +1,7 @@
+scope,test,metric,n_ts,n_ga,median_ts,median_ga,median_rel_diff_pct,statistic,p_value,significant_0_05,better_median
+ALL_POOLED,Wilcoxon_signed_rank,rel_diff_pct_TS_vs_GA,50,50,,,+0.0000,391.0000,0.798424,False,Tie
+A-n32-k5,Mann_Whitney_U,cost,10,10,784.00,784.00,+0.0000,50.0000,1,False,Tie (identical)
+A-n45-k6,Mann_Whitney_U,cost,10,10,944.00,969.50,-2.6302,4.0000,0.000431894,True,TabuSearch
+A-n60-k9,Mann_Whitney_U,cost,10,10,1360.50,1356.00,+0.3319,70.5000,0.12417,False,MemeticGA
+A-n80-k10,Mann_Whitney_U,cost,10,10,1827.00,1817.00,+0.5504,89.0000,0.00288762,True,MemeticGA
+medidrone_s19409,Mann_Whitney_U,cost,10,10,17446.86,17406.28,+0.2331,60.0000,0.469146,False,MemeticGA

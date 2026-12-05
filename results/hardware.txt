@@ -1,0 +1,5 @@
+OS        : Windows-11-10.0.26300-SP0
+Machine   : AMD64
+Processor : AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD
+CPU count : 8
+Python    : 3.12.10

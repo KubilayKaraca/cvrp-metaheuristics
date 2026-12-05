@@ -298,6 +298,47 @@ Notes:
   relative differences, because the instances differ in scale; the per-instance Mann–Whitney
   tests need no pairing.
 
+### Results of our run
+
+Hardware: desktop PC with an AMD Ryzen 7 9800X3D (8 cores, 4.70 GHz) and 32 GB RAM, Windows 11
+(64-bit), Python 3.12.10. The code is single-threaded, so every run uses one core.
+
+Summary (`results/summary.csv`; best / mean ± standard deviation over 10 seeds, mean gap to
+the BKS in parentheses). All 100 tabu search and GA runs returned a feasible solution.
+
+| Instance | BKS | Clarke–Wright | Tabu search | Memetic GA |
+|---|---|---|---|---|
+| A-n32-k5 | 784 | 842 (7.40 %) | 784 / 784.0 ± 0.0 (0.00 %) | 784 / 784.0 ± 0.0 (0.00 %) |
+| A-n45-k6 | 944 | 997, 7 routes > K (infeasible) | 944 / 947.8 ± 7.2 (0.40 %) | 951 / 969.2 ± 10.6 (2.67 %) |
+| A-n60-k9 | 1354 | 1408 (3.99 %) | 1354 / 1364.4 ± 11.9 (0.77 %) | 1354 / 1357.7 ± 5.1 (0.27 %) |
+| A-n80-k10 | 1763 | 1840 (4.37 %) | 1823 / 1826.9 ± 3.0 (3.62 %) | 1794 / 1815.2 ± 10.4 (2.96 %) |
+| MediDrone (seed 19409) | – | 17816.46 | 17376.72 / 17434.79 ± 52.29 | 17341.54 / 17405.51 ± 47.56 |
+
+Mean number of tabu search iterations / GA generations per run: 32290 / 1003 (A-n32-k5),
+15890 / 504 (A-n45-k6), 16966 / 552 (A-n60-k9), 9720 / 313 (A-n80-k10), 5627 / 185 (MediDrone).
+
+Statistical tests (`results/stat_tests.csv`): over all 50 (instance, seed) pairs the Wilcoxon
+signed-rank test on the relative differences finds no overall difference (p = 0.80). Per
+instance (Mann–Whitney U): tabu search is better on A-n45-k6 (p < 0.001), the memetic GA is
+better on A-n80-k10 (p = 0.003); A-n60-k9 (p = 0.12) and MediDrone (p = 0.47) show no
+significant difference, and on A-n32-k5 both always reach 784.
+
+Bosphorus crossings (`results/medidrone_crossings.csv`): the best tabu search and GA solutions
+and the run without the penalty all use 17 routes, of which 8 serve only European customers
+(2 crossings each, 16 crossing edges), 9 serve only Asian customers and none serve both sides.
+The 52 European customers have a total demand of 774, so at least ⌈774 / 100⌉ = 8 routes must
+cross; all three solutions use this minimum.
+
+Parameter study (A-n45-k6, 5 seeds, 30 s; mean gap ± standard deviation):
+
+| Tabu tenure | 3–5 | 7–12 (default) | 15–20 | 25–30 |
+|---|---|---|---|---|
+| Gap | 1.99 ± 1.17 % | 0.38 ± 0.64 % | 0.00 ± 0.00 % | 0.00 ± 0.00 % |
+
+| GA mutation rate | 0.05 | 0.20 (default) | 0.50 |
+|---|---|---|---|
+| Gap | 2.61 ± 1.59 % | 2.65 ± 0.60 % | 2.42 ± 2.02 % |
+
 ## Project layout
 
 ```
@@ -331,4 +372,4 @@ scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
 
-Planned next: run the full experiments and add their results here; final report and slides.
+Planned next: final report and slides.

@@ -118,6 +118,12 @@ Every file in the repository, and who or what produced it.
 | `figures/complexity_loglog.png`, `figures/complexity_loglog.pdf` | `scripts/measure_complexity.py` – log–log plot |
 | `instances/tiny_n10.vrp`, `tiny_n11.vrp`, `tiny_n12.vrp` | `scripts/make_tiny_instances.py` – additional tiny instances (seed = 19409 + n) |
 | `instances/tiny_n10.sol`, `tiny_n11.sol`, `tiny_n12.sol` | `scripts/test_exact.py` – exact optimum of each additional tiny instance |
+| `results/experiments.csv`, `results/convergence.csv`, `results/best_routes.json`, `results/hardware.txt` | `scripts/run_experiments.py` – raw results of the main experiment (one row per run), convergence data, best solutions, hardware |
+| `results/summary.csv`, `report/tables/results_table.tex` | `scripts/summarize_results.py` – summary table |
+| `figures/convergence_A-n45-k6.png`, `.pdf` | `scripts/plot_convergence.py` – convergence curves |
+| `figures/medidrone_routes.png`, `.pdf`, `results/medidrone_crossings.csv`, `results/medidrone_nopenalty_route.json` | `scripts/plot_routes.py` – MediDrone route maps, crossing statistics, cached run without the penalty |
+| `results/param_tenure.csv`, `results/param_mutation.csv`, `figures/param_tenure.png`, `figures/param_mutation.png` (and `.pdf`) | `scripts/parameter_study.py` – parameter study |
+| `results/stat_tests.csv` | `scripts/stat_tests.py` – statistical tests |
 
 **Documents and configuration**
 
@@ -187,6 +193,8 @@ the same way (own / adapted from …).
 | 2026-12-05 | Kubilay Karaca | Claude | Experiments (Task 7) | Review of the seven files by running every script in `--quick` mode: all scripts run, resume skips finished runs, tables and figures are produced. Points reported: the legend of the convergence plot covers part of the GA curve; the Mann–Whitney test returns p = nan when both algorithms give identical costs; the pooled medians and the raw-cost Wilcoxon test mix instances of different scale (the relative differences should be used); the no-penalty comparison uses a single seed. No code changes by Claude |
 | 2026-12-05 | Kubilay Karaca | Claude | Experiments (Task 7) | Second review after our fixes (legend of the convergence plot moved above the plot; Mann–Whitney reports p = 1 for identical results; Wilcoxon test only on relative differences; no-penalty comparison labelled as a single run and cached): all scripts run in `--quick` mode, the cache is reused on the second run. No open points. No code changes by Claude |
 | 2026-12-05 | Kubilay Karaca | Claude | README | README section on the experiments (protocol, commands in order, output files, notes on quick mode, crossing definition and statistical tests) and the project layout updated by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | Experiments (Task 7) | Check of the full experiment outputs: 105 rows (Clarke–Wright once, tabu search and memetic GA with seeds 1–10 on five instances), no duplicates, all 100 metaheuristic runs feasible, every best solution re-validated with the feasibility checker, figures and statistics inspected. Claude also computed the total demand of the European customers of the MediDrone instance (774, so at least 8 routes must cross the Bosphorus). No code changes by Claude |
+| 2026-12-05 | Kubilay Karaca | Claude | README | README subsection "Results of our run" (hardware, summary table, iterations, statistical tests, Bosphorus crossings, parameter study) written by Claude from our result files |
 
 ## 7. External sources suggested by the AI tool
 

@@ -82,26 +82,40 @@ def plot_errorbar(csv_path, setting_order, x_label, title, out_stem):
         means.append(statistics.mean(vals))
         stds.append(statistics.stdev(vals) if len(vals) >= 2 else 0.0)
 
+    if not xs:
+        print(f"[WARNING] No feasible data found in {csv_path}; skipping plot.")
+        return
+
+    lower_err = [max(0.0, min(m, s)) for m, s in zip(means, stds)]
+    upper_err = list(stds)
+
     fig, ax = plt.subplots(figsize=(7.2, 4.6))
     ax.errorbar(
         xs,
         means,
-        yerr=stds,
+        yerr=[lower_err, upper_err],
         fmt="o-",
         capsize=6,
         linewidth=2.0,
         markersize=7,
         color="#1f77b4",
     )
+
     for x, m, s in zip(xs, means, stds):
         ax.annotate(
             f"{m:.2f}% ± {s:.2f}%",
-            (x, m),
+            (x, m + s),
             textcoords="offset points",
-            xytext=(0, 10),
+            xytext=(0, 7),
             ha="center",
+            va="bottom",
             fontsize=8.5,
         )
+
+    top_val = max(m + s for m, s in zip(means, stds))
+    y_max = max(top_val * 1.20, 0.5)
+    ax.set_ylim(-0.1, y_max)
+    ax.set_xlim(xs[0] - 0.45, xs[-1] + 0.45)
 
     ax.set_xticks(xs)
     ax.set_xticklabels(labels)
