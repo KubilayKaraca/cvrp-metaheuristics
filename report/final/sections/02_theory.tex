@@ -1,0 +1,95 @@
+\section{Computational Complexity Theory}
+\label{sec:theory}
+
+Before designing heuristics, we establish the computational intractability of CVRP—both for optimizing total distance and for merely finding a feasible route assignment—and prove that the Bosphorus-penalized distance~\eqref{eq:bosphorus_dist} forms a valid metric.
+
+\subsection{Membership of CVRP-D in NP}
+
+\begin{lemma}
+$\text{CVRP-D} \in \text{NP}$.
+\end{lemma}
+\begin{proof}
+As a certificate for a YES-instance $(V, d, q, Q, K, B)$, provide a collection of routes $\mathcal{R} = \{R_1, \dots, R_r\}$, where each $R_\ell$ is a non-empty list of customer indices. A deterministic verifier performs five checks:
+\begin{enumerate}
+    \item Verify $1 \le r \le K$.
+    \item Scan all entries across $R_1, \dots, R_r$, marking each encountered vertex in a boolean array of length $n$: verify every entry lies in $\{1, \dots, n\}$, no customer is marked twice, and all $n$ customers are marked at the end.
+    \item For each route $R_\ell$, sum the demands $\sum_{i \in R_\ell} q_i$ and check that it does not exceed $Q$.
+    \item Compute total cost $c(\mathcal{R}) = \sum_{\ell=1}^{r} c(R_\ell)$ by summing the $n + r \le 2n$ traversed edge weights from the distance matrix $d$.
+    \item Accept if and only if $c(\mathcal{R}) \le B$.
+\end{enumerate}
+The certificate has size $O(n \log n)$ bits, and every step requires $O(n)$ lookups and arithmetic operations, which is polynomial in the input encoding length. Hence $\text{CVRP-D} \in \text{NP}$.
+\end{proof}
+
+\subsection{NP-Completeness via $\text{HamCycle} \le_p \text{TSP-D} \le_p \text{CVRP-D}$}
+
+We prove NP-hardness of CVRP-D in two polynomial-time many-one reductions starting from the undirected Hamiltonian Cycle problem ($\text{HamCycle}$), which is NP-complete~\cite{karp1972reducibility}.
+
+\paragraph{Step A: $\text{HamCycle} \le_p \text{TSP-D}$.}
+Given an undirected graph $G = (V, E)$ with $|V| = m \ge 3$, construct a complete weighted graph $G' = (V, E')$ on the same vertex set with symmetric edge weights
+\begin{equation}
+    w(u, v) =
+    \begin{cases}
+        1 & \text{if } \{u, v\} \in E, \\
+        2 & \text{if } \{u, v\} \notin E,
+    \end{cases}
+\end{equation}
+and set the tour budget to $B = m$. Constructing the $m \times m$ weight matrix takes $O(m^2)$ time. Notice that $w$ satisfies the triangle inequality because $w(u, w) \le 2 = 1 + 1 \le w(u, v) + w(v, w)$ for all distinct $u, v, w \in V$.
+
+\emph{Correctness:} ($\Rightarrow$) If $G$ contains a Hamiltonian cycle $(v_1, v_2, \dots, v_m, v_1)$, every edge on this cycle belongs to $E$ and therefore has weight $1$ in $G'$, giving a TSP tour of total cost $m \le B$. ($\Leftarrow$) Conversely, any TSP tour of $G'$ visits all $m$ vertices using exactly $m$ edges, each of weight at least $1$. A tour of total cost at most $B = m$ must therefore use $m$ edges of weight exactly $1$; by construction every such edge lies in $E$, so the tour is a Hamiltonian cycle in $G$.
+
+\paragraph{Step B: $\text{TSP-D} \le_p \text{CVRP-D}$.}
+Given an instance $(V_{\text{TSP}}, w, B)$ of $\text{TSP-D}$ with $|V_{\text{TSP}}| = m \ge 2$, construct a $\text{CVRP-D}$ instance as follows: designate an arbitrary vertex $v_0 \in V_{\text{TSP}}$ as the depot $0$ and the remaining $n = m - 1$ vertices as customers $C = V_{\text{TSP}} \setminus \{v_0\}$; retain the exact distance matrix $d = w$ and budget $B$; set unit demands $q_i = 1$ for all $i \in C$; set vehicle capacity $Q = n$; and set the fleet limit to $K = 1$. This transformation copies an $m \times m$ matrix and $O(m)$ scalars in $O(m^2)$ time.
+
+Crucially, \emph{both} $Q = n$ and $K = 1$ are necessary. Setting $Q = n$ alone without restricting $K = 1$ would allow a CVRP solution to split customers across multiple shorter routes returning to the depot multiple times, which is not a valid single Hamiltonian tour in $G'$; restricting $K = 1$ forces a single closed tour visiting every customer exactly once and returning to $0$, while $Q = n = \sum_{i \in C} q_i$ ensures that capacity never rejects a valid tour.
+
+\emph{Correctness:} ($\Rightarrow$) A TSP tour of cost $\le B$ can be cyclically rotated to start and end at $v_0 = 0$; its interior sequence $(c_1, \dots, c_n)$ forms a single CVRP route ($r = 1 \le K$) with load $\sum_{i=1}^n 1 = n \le Q$ and identical cost $\le B$. ($\Leftarrow$) A feasible CVRP solution uses at most $K = 1$ route (and at least one since $n \ge 1$), so it consists of a single route $(c_1, \dots, c_n)$ visiting every vertex in $C$ exactly once and starting/ending at $0$, which is a valid TSP tour in $V_{\text{TSP}}$ of identical cost $\le B$.
+
+\paragraph{Composition.}
+Because polynomial-time many-one reductions are closed under composition~\cite{erickson2019algorithms}, combining Steps~A and~B yields a single $O(m^2)$ reduction $\text{HamCycle} \le_p \text{CVRP-D}$. Moreover, because Step~A produces a metric weight function ($w \in \{1, 2\}$) and Step~B preserves distances verbatim, the reduction establishes NP-hardness even when restricted to metric instances.
+
+\begin{theorem}
+$\text{CVRP-D}$ (and its restriction to metric distances) is NP-complete, and the CVRP optimization problem is NP-hard.
+\end{theorem}
+\begin{proof}
+Immediate from $\text{CVRP-D} \in \text{NP}$, the NP-completeness of $\text{HamCycle}$~\cite{karp1972reducibility}, and the composed polynomial-time reduction $\text{HamCycle} \le_p \text{TSP-D} \le_p \text{CVRP-D}$. Any polynomial-time algorithm for the CVRP optimization problem would decide $\text{CVRP-D}$ by comparing the optimal cost against $B$, so optimization CVRP is NP-hard.
+\end{proof}
+
+\subsection{Hardness of Feasibility via Bin Packing}
+
+Unlike TSP—where any permutation of vertices is immediately feasible—even finding \emph{any} feasible CVRP solution is NP-complete.
+
+\begin{theorem}
+$\text{CVRP-Feas}$ is NP-complete.
+\end{theorem}
+\begin{proof}
+\emph{Membership in NP:} Given an assignment of customers $C$ to $r \le K$ routes, checking that every customer is assigned once and each route's demand sum is at most $Q$ takes $O(n)$ time.
+
+\emph{Reduction ($\text{BinPacking} \le_p \text{CVRP-Feas}$):} Recall that $\text{BinPacking}$ asks whether $n$ items of positive integer sizes $a_1, \dots, a_n$ can be packed into at most $K$ bins of capacity $C_{\text{bin}}$, which is NP-complete~\cite{garey1979computers}. Given an instance $(a_1, \dots, a_n, C_{\text{bin}}, K)$, construct a $\text{CVRP-Feas}$ instance with $n$ customers, demands $q_i = a_i$, vehicle capacity $Q = C_{\text{bin}}$, fleet size $K$, and unit metric distances $d(u, v) = 1$ for $u \neq v$. This takes $O(n^2)$ time (or $O(n)$ without explicit distance materialization). Because the order of customers within a route has no effect on its total demand, a feasible partition into $r \le K$ bins of load $\le C_{\text{bin}}$ exists if and only if a feasible CVRP route set with $r \le K$ vehicles of load $\le Q$ exists.
+\end{proof}
+
+\paragraph{Consequence for Metaheuristic Design.}
+This result directly explains why pure greedy constructive heuristics can fail to find \emph{any} feasible solution on tightly packed instances: on \texttt{A-n45-k6} (total demand $593$, total fleet capacity $600$), Clarke--Wright merges greedy pairs locally and finishes with $7 > K = 6$ routes. Similarly, restricting a local search or genetic algorithm strictly to the feasible region can trap the search inside disconnected feasible pockets. Both our Tabu Search (Section~\ref{sec:ts}) and our $K$-bounded penalized Split decoder (Section~\ref{sec:ga}) therefore intentionally permit temporary capacity or fleet violations governed by penalty weights, turning hard feasibility repair into a smooth optimization objective.
+
+\subsection{Metric Property of the Bosphorus-Penalized Distance}
+
+\begin{proposition}
+With the depot at $(500, 500)$ assigned to the Asian side ($s(v) = 0$ if $x_v < 500$, $s(v) = 1$ if $x_v \ge 500$), the Bosphorus-penalized distance $d_P(u, v) = \|u - v\|_2 + P \cdot |s(u) - s(v)|$ with $P = 150 \ge 0$ is a metric on $V$.
+\end{proposition}
+\begin{proof}
+For all $u, v, w \in V$:
+\begin{enumerate}
+    \item \textbf{Non-negativity and identity:} Since $\|u - v\|_2 \ge 0$ and $P|s(u) - s(v)| \ge 0$, we have $d_P(u, v) \ge 0$. Clearly $d_P(u, u) = 0$; conversely, $d_P(u, v) = 0$ implies $\|u - v\|_2 = 0$, hence $u = v$.
+    \item \textbf{Symmetry:} Both $\|u - v\|_2 = \|v - u\|_2$ and $|s(u) - s(v)| = |s(v) - s(u)|$ are symmetric, so $d_P(u, v) = d_P(v, u)$.
+    \item \textbf{Triangle inequality:} By the Euclidean triangle inequality, $\|u - w\|_2 \le \|u - v\|_2 + \|v - w\|_2$. For the penalty term, the standard absolute-value triangle inequality on $\mathbb{R}$ gives
+    \begin{equation}
+        |s(u) - s(w)| = |(s(u) - s(v)) + (s(v) - s(w))| \le |s(u) - s(v)| + |s(v) - s(w)|.
+    \end{equation}
+    (Equivalently, if $u$ and $w$ lie on opposite sides so $|s(u) - s(w)| = 1$, then any intermediate point $v$ must disagree in side with at least one of $u$ or $w$, making the right-hand side equal to $1$.) Multiplying by $P \ge 0$ and summing the two inequalities yields
+    \begin{equation}
+        d_P(u, w) = \|u - w\|_2 + P|s(u) - s(w)| \le d_P(u, v) + d_P(v, w). \qedhere
+    \end{equation}
+\end{enumerate}
+\end{proof}
+
+\paragraph{Why Depot Side Assignment Matters.}
+If the depot on the boundary $x = 500$ were instead treated as ``neutral'' (incurring $0$ penalty on edges incident to the depot while charging $P = 150$ on customer-to-customer cross-strait edges), the triangle inequality would break: routing from a European customer $u$ near $(500, 500)$ to an Asian customer $w$ via the depot $0$ would pay $0$ penalty instead of $150$. Exhaustive verification across all $101^3 = 1{,}030{,}301$ ordered vertex triples in \texttt{medidrone\_s19409} (\texttt{instances/medidrone\_s19409\_metric.json}) confirms $0$ triangle-inequality violations under the rule as written (max violation $0.0$), versus $3{,}416$ violations (max violation $150.0$) under a neutral-depot rule.

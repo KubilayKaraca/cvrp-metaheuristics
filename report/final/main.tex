@@ -1,0 +1,60 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=1.95cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\graphicspath{{../../figures/}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+
+\title{\textbf{Drones, Deadlines and NP-Hardness:}\\[0.2em]
+\large Metaheuristics for the MediDrone Istanbul Capacitated Vehicle Routing Problem}
+
+\author{
+  \begin{tabular}{c@{\hspace{3em}}c}
+    Kubilay Karaca (2364445) & Tuana Pekta\c{s} (2365096) \\[0.4em]
+    Elif Ozan (2483185)      & Zehra Gebe\c{s} (2366683)
+  \end{tabular}
+}
+
+\date{CMP 3005 -- Analysis of Algorithms $\cdot$ Fall 2026--2027 \\ Bah\c{c}e\c{s}ehir University}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study the Capacitated Vehicle Routing Problem (CVRP) through the lens of \emph{MediDrone Istanbul}, a 100-hospital medical drone delivery network split across the Bosphorus with a crossing penalty of $P = 150$. On the theoretical side, we prove that the decision version of CVRP is NP-complete via the polynomial-time reduction chain $\text{HamCycle} \le_p \text{TSP-D} \le_p \text{CVRP-D}$, show that even deciding feasibility is NP-complete by reduction from Bin Packing, and prove that the Bosphorus-penalized distance satisfies the triangle inequality when the depot at $(500, 500)$ is assigned to the Asian side (whereas treating the depot as neutral produces $3{,}416$ triangle-inequality violations). On the algorithmic side, we implement and benchmark parallel Clarke--Wright Savings, Tabu Search with adaptive penalties and $O(1)$ incremental delta evaluation, a Memetic Giant-Tour Genetic Algorithm with $K$-bounded penalized Split, and an exact Held--Karp dynamic programming solver for small instances ($n = 7\dots 12$). Empirical timing up to $n = 400$ confirms the predicted $O(n^2)$ metaheuristic scaling and demonstrates up to $80.28\times$ speedup from incremental delta evaluation. Across CVRPLIB Set~A and \texttt{medidrone\_s19409} under equal wall-clock budgets ($10$ seeds), both metaheuristics achieve $100\%$ feasibility and hit every exact optimum on $n \le 12$, with non-parametric tests revealing a clear regime split: Tabu Search significantly outperforms Memetic GA on the tightly constrained \texttt{A-n45-k6} ($p = 0.00043$), while Memetic GA significantly outperforms Tabu Search on the larger \texttt{A-n80-k10} ($p = 0.00289$) and achieves the best cost on MediDrone ($17341.54$). Finally, route analysis shows that spatial clustering across the Bosphorus naturally yields zero mixed routes even without the crossing penalty, attaining the theoretical lower bound of $16$ crossing edges across $8$ European routes.
+\end{abstract}
+
+\input{sections/01_intro}
+\input{sections/02_theory}
+\input{sections/03_methodology}
+\input{sections/04_complexity}
+\input{sections/05_experiments}
+\input{sections/06_discussion}
+
+{\small
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\clearpage
+\appendix
+\input{sections/07_appendices}
+
+\end{document}

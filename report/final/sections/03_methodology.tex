@@ -1,0 +1,168 @@
+\section{Methodology}
+\label{sec:methodology}
+
+We solve the CVRP using three algorithms of increasing sophistication: a deterministic constructive baseline (Clarke--Wright Savings), a trajectory-based metaheuristic (Tabu Search with adaptive penalties), and a population-based metaheuristic (Giant-Tour Memetic Genetic Algorithm with $K$-bounded Split). To validate ground-truth optimality on small instances and guarantee correctness across all experiments, we also implement an exact dynamic programming solver and an independent feasibility checker.
+
+\subsection{Clarke--Wright Parallel Savings Heuristic}
+\label{sec:cw}
+
+The Clarke--Wright savings algorithm~\cite{clarke1964scheduling} constructs an initial solution greedily from single-customer back-and-forth routes $(0, i, 0)$ for $i \in \{1, \dots, n\}$. Merging two routes whose endpoints are $i$ and $j$ replaces the two depot legs $(i,0)$ and $(0,j)$ with edge $(i,j)$, yielding the saving
+\begin{equation}
+    s(i,j) = d(0,i) + d(0,j) - d(i,j).
+\end{equation}
+We implement the \emph{parallel} variant: all pairs $(i,j)$ with $1 \le i < j \le n$ and strictly positive saving $s(i,j) > 0$ are sorted in non-increasing order of $s(i,j)$ (breaking ties deterministically by index pair). Scanning this list once, two distinct routes $R_a$ and $R_b$ are merged if (i) $i$ is an endpoint of $R_a$ and $j$ is an endpoint of $R_b$, and (ii) their combined load satisfies $q(R_a) + q(R_b) \le Q$. If needed, $R_a$ or $R_b$ is reversed in $O(|R|)$ time so that $i$ is at the tail of $R_a$ and $j$ is at the head of $R_b$.
+
+Crucially, Clarke--Wright does not enforce the fleet-size limit $K$: when total demand is close to $K \cdot Q$ (as in \texttt{A-n45-k6}), greedy merges can leave $K + 1$ routes. Rather than discarding such outputs, both metaheuristics accept an infeasible Clarke--Wright start: Tabu Search repairs fleet violations via adaptive penalties, whereas the Genetic Algorithm enforces the fleet limit $K$ directly inside its $K$-bounded Split decoder using a fixed capacity-overload penalty $\lambda_{\text{split}}$. Algorithm~\ref{alg:cw} summarizes the procedure.
+
+\begin{algorithm}[htbp]
+\caption{Parallel Clarke--Wright Savings Heuristic}
+\label{alg:cw}
+\begin{algorithmic}[1]
+\Require Instance $(V, d, q, Q)$
+\Ensure Route list $\mathcal{R}$
+\State Initialize $\mathcal{R} \gets \{[i] : i = 1, \dots, n\}$ and route loads $L([i]) \gets q_i$
+\State Compute $S \gets \{(s(i,j), i, j) : 1 \le i < j \le n,\; s(i,j) > 0\}$
+\State Sort $S$ in descending order of $s(i,j)$
+\For{each $(s, i, j) \in S$}
+    \State Let $R_a, R_b \in \mathcal{R}$ be the routes containing $i$ and $j$
+    \If{$R_a \neq R_b$ \textbf{and} $i$ is an endpoint of $R_a$ \textbf{and} $j$ is an endpoint of $R_b$}
+        \If{$L(R_a) + L(R_b) \le Q$}
+            \State Orient $R_a$ so $i$ is last and $R_b$ so $j$ is first
+            \State Replace $R_a, R_b$ in $\mathcal{R}$ with $R_a \Vert R_b$ and load $L(R_a) + L(R_b)$
+        \EndIf
+    \EndIf
+\EndFor
+\State \Return $\mathcal{R}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Tabu Search with Adaptive Penalties and $O(1)$ Delta Evaluation}
+\label{sec:ts}
+
+Our Tabu Search~\cite{glover1989tabu,gendreau1994tabu} initializes from the Clarke--Wright solution and explores both feasible and mildly infeasible solutions using the penalized objective
+\begin{equation}
+    f_{\text{pen}}(\mathcal{R}) = \sum_{r \in \mathcal{R}} c(r) + \lambda \sum_{r \in \mathcal{R}} \max\!\big(0,\, q(r) - Q\big) + \mu \max\!\big(0,\, |\mathcal{R}| - K\big),
+    \label{eq:pen_obj}
+\end{equation}
+where $c(r)$ is the length of route $r$, $\lambda > 0$ penalizes excess route load, and $\mu > 0$ penalizes excess vehicles. Allowing controlled excursions across the feasibility boundary enables the search to escape disconnected feasible regions—essential when Clarke--Wright starts with more than $K$ routes.
+
+\paragraph{Neighborhoods and $O(1)$ Delta Formula.}
+At every iteration, Tabu Search explores four neighborhoods:
+\begin{enumerate}
+    \item \textbf{Relocate} (intra- and inter-route): move one customer $u$ to another position in the same or a different route (including opening a new route if helpful).
+    \item \textbf{Swap} (inter-route only): exchange two customers $u$ and $v$ belonging to distinct routes.
+    \item \textbf{2-opt} (intra-route): reverse a contiguous segment $[i \dots j]$ inside one route; only improving moves are considered and 2-opt moves are never marked tabu.
+    \item \textbf{2-opt*} (inter-route~\cite{potvin1995exchange}): exchange the tails of two distinct routes after split indices $i$ and $j$.
+\end{enumerate}
+Each candidate move is evaluated in $O(1)$ time without copying routes. For example, consider an \emph{inter-route Relocate} moving customer $u$ from route $R_a$ (between neighbors $p_a$ and $n_a$, where either may be the depot $0$) into route $R_b$ between adjacent nodes $p_b$ and $n_b$. The exact change in travel distance is
+\begin{equation}
+    \Delta c = \big[d(p_a, n_a) - d(p_a, u) - d(u, n_a)\big] + \big[d(p_b, u) + d(u, n_b) - d(p_b, n_b)\big],
+    \label{eq:delta_relocate}
+\end{equation}
+while the capacity-violation change is
+\begin{equation}
+    \Delta V_{\text{cap}} = \big[\max(0, q(R_a) - q_u - Q) - \max(0, q(R_a) - Q)\big] + \big[\max(0, q(R_b) + q_u - Q) - \max(0, q(R_b) - Q)\big],
+\end{equation}
+and the fleet-violation change $\Delta V_K$ is $-1$ if $|R_a| = 1$ and $|\mathcal{R}| > K$ (emptying an excess route), $+1$ if $R_b$ is newly created and $|\mathcal{R}| \ge K$, and $0$ otherwise. Thus $\Delta f_{\text{pen}} = \Delta c + \lambda \Delta V_{\text{cap}} + \mu \Delta V_K$ is obtained in $O(1)$ arithmetic operations. Every 200 iterations, the true route cost is recomputed from scratch to prevent floating-point drift.
+
+\paragraph{Tabu Memory, Aspiration, and Self-Adjusting Penalties.}
+When a move changes the route assignment of customer $u$ leaving route $R_a$, the pair $(u, R_a)$ is marked tabu for a random tenure drawn uniformly from $[t_{\min}, t_{\max}] = [7, 12]$ (for Swap, both exchanged customers' prior route assignments are recorded; for 2-opt*, the prior route assignments of all customers relocated across the two exchanged tails are marked tabu). A tabu move is overridden by the \emph{aspiration criterion} if it produces a \emph{strictly feasible} solution improving on the best feasible cost $c^*$ found so far. Following Gendreau et al.~\cite{gendreau1994tabu}, the penalty weights start at $\lambda_0 = 10.0$ and $\mu_0 = 100.0$ and update every iteration: if the current solution is capacity-feasible, $\lambda \gets \max(\lambda_{\min}, \lambda / 1.1)$, else $\lambda \gets \min(\lambda_{\max}, 1.1\lambda)$ (clamped to $[0.1, 10^5]$); similarly, $\mu$ is divided or multiplied by $1.1$ depending on whether $|\mathcal{R}| \le K$ (clamped to $[1.0, 10^5]$). Algorithm~\ref{alg:ts} presents the complete loop.
+
+\begin{algorithm}[htbp]
+\caption{Tabu Search with Adaptive Penalties for CVRP}
+\label{alg:ts}
+\begin{algorithmic}[1]
+\Require Instance $(V, d, q, Q, K)$, time budget $T$, seed $s$, tenure $[t_{\min}, t_{\max}]$
+\Ensure Best feasible solution $\mathcal{R}^*$ with cost $c^*$
+\State $\mathcal{R} \gets \textsc{ClarkeWright}(V, d, q, Q)$; initialize $\lambda \gets 10.0$, $\mu \gets 100.0$, $\text{Tabu} \gets \emptyset$
+\State If $\mathcal{R}$ is feasible, set $(\mathcal{R}^*, c^*) \gets (\mathcal{R}, c(\mathcal{R}))$; else $(\mathcal{R}^*, c^*) \gets (\text{None}, +\infty)$
+\State $t \gets 0$
+\While{elapsed time $< T$}
+    \State $t \gets t + 1$; find best admissible move $m^*$ minimizing $\Delta f_{\text{pen}}$ across Relocate, inter-route Swap, improving 2-opt, and 2-opt*
+    \Statex \hspace{\algorithmicindent} (a tabu move is admissible iff it is feasible and yields $c(\mathcal{R}') < c^*$)
+    \State Apply $m^*$ to $\mathcal{R}$; insert reverse attribute(s) into $\text{Tabu}$ until $t + \mathcal{U}(t_{\min}, t_{\max})$
+    \If{$\mathcal{R}$ is feasible \textbf{and} $c(\mathcal{R}) < c^*$}
+        \State $(\mathcal{R}^*, c^*) \gets (\mathcal{R}, c(\mathcal{R}))$; record $(t_{\text{elapsed}}, c^*)$
+    \EndIf
+    \State Update $\lambda \gets \text{clamp}(\lambda \cdot 1.1^{\pm 1})$ based on capacity feasibility, and $\mu \gets \text{clamp}(\mu \cdot 1.1^{\pm 1})$ based on $|\mathcal{R}| \le K$
+\EndWhile
+\State \Return $(\mathcal{R}^*, c^*)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Giant-Tour Genetic Algorithm and $K$-Bounded Penalized Split}
+\label{sec:ga}
+
+Following Prins~\cite{prins2004simple}, each chromosome is a \emph{giant tour} $\pi = (\pi_1, \dots, \pi_n)$, a permutation of all $n$ customers without route delimiters. Removing delimiters lets standard permutation crossover and mutation operators act freely without producing broken routes, while a dynamic programming decoder (\textsc{Split}) partitions $\pi$ into vehicle trips.
+
+\paragraph{Classical Split DAG, Recurrence, and Optimality.}
+Given a giant tour $\pi = (\pi_1, \dots, \pi_n)$, construct a directed acyclic graph $H = (\{0, 1, \dots, n\}, A)$ where node $j$ represents having served the prefix $(\pi_1, \dots, \pi_j)$. A directed arc $(i, j) \in A$ ($0 \le i < j \le n$) exists if and only if the contiguous subsequence $(\pi_{i+1}, \dots, \pi_j)$ respects vehicle capacity, i.e., $\sum_{m=i+1}^{j} q_{\pi_m} \le Q$. Its weight is the exact route cost
+\begin{equation}
+    w(i, j) = d(0, \pi_{i+1}) + \sum_{m=i+1}^{j-1} d(\pi_m, \pi_{m+1}) + d(\pi_j, 0).
+\end{equation}
+Let $V[j]$ denote the minimum total routing cost to serve the prefix $(\pi_1, \dots, \pi_j)$ in order. Since $H$ is topologically ordered by index ($i < j$ for every arc), the shortest-path recurrence is
+\begin{equation}
+    V[0] = 0, \qquad V[j] = \min_{\substack{0 \le i < j \\ (i,j) \in A}} \big(V[i] + w(i, j)\big) \quad \text{for } j = 1, \dots, n.
+    \label{eq:split_dp}
+\end{equation}
+
+\begin{proposition}[Correctness and Complexity of Classical Split]
+Every feasible ordered partition of $\pi$ into capacity-respecting routes corresponds bijectively to a directed $0 \to n$ path in $H$ of identical total cost. Consequently, dynamic programming via~\eqref{eq:split_dp} finds an optimal partition of $\pi$ in $O(n \cdot L) \subseteq O(n^2)$ time, where $L$ is the maximum number of customers fitting in a single vehicle.
+\end{proposition}
+\begin{proof}
+A valid partition of $\pi$ into $r$ contiguous capacity-feasible trips $(1 \dots j_1), (j_1+1 \dots j_2), \dots, (j_{r-1}+1 \dots n)$ uniquely determines the $0 \to n$ path $0 \to j_1 \to j_2 \to \dots \to n$ in $H$, because each trip's load is at most $Q$ (so each arc is in $A$) and the sum of arc weights equals the sum of route lengths. Conversely, every $0 \to n$ path in $H$ defines a contiguous, capacity-feasible partition of $\pi$ with identical cost. Since $H$ is a DAG with vertices in topological order $0, 1, \dots, n$, inducting on $j$ shows that $V[j]$ equals the exact shortest-path distance from $0$ to $j$. For each start vertex $i$, extending $j = i+1, i+2, \dots$ incrementally updates load and trip distance in $O(1)$ time and stops as soon as load exceeds $Q$, generating at most $L$ outgoing arcs per vertex. Summing over $i = 0, \dots, n-1$ gives $O(n \cdot L) \subseteq O(n^2)$ time.
+\end{proof}
+
+\paragraph{$K$-Bounded Penalized Split.}
+Classical Split ignores the fleet bound $K$. On tightly constrained instances such as \texttt{A-n45-k6} (total demand $593$ against total capacity $6 \times 100 = 600$, leaving only $7$ units of slack), almost no random giant tour admits a capacity-feasible partition into $\le K$ routes. We therefore extend~\eqref{eq:split_dp} to a two-dimensional DP table $V[k][j]$ representing the minimum penalized cost to serve $(\pi_1, \dots, \pi_j)$ using exactly $k \in \{1, \dots, K\}$ routes, while permitting capacity-violating arcs with linear excess penalty:
+\begin{equation}
+    w_{\text{pen}}(i, j) = w(i, j) + \lambda_{\text{split}} \max\!\left(0,\, \sum_{m=i+1}^{j} q_{\pi_m} - Q\right),
+    \qquad V[k][j] = \min_{k-1 \le i < j} \big(V[k-1][i] + w_{\text{pen}}(i, j)\big).
+\end{equation}
+To keep decoding fast, the inner arc-extension loop terminates as soon as a candidate segment's cumulative load exceeds $1.5\,Q$. If no $K$-route partition is reachable under this $1.5\,Q$ cutoff, Split re-runs without the load cutoff so that a penalized decoding with at most $K$ routes is always returned. We set the default penalty $\lambda_{\text{split}} = \max_{u,v} d(u,v)$ so that every unit of capacity overload is strictly more expensive than any single edge, steering evolution rapidly toward feasible $K$-route partitions. The final decoded solution takes $\min_{1 \le k \le K} V[k][n]$.
+
+\paragraph{Evolutionary Operators and Memetic Local Search.}
+The population ($P = 30$) is initialized with the giant tour extracted from Clarke--Wright (by concatenating its routes) plus $P - 1$ random permutations~\cite{eiben2015introduction}. Each generation produces offspring via binary tournament selection, Order Crossover (OX, probability $p_c = 0.9$), and random inversion mutation ($p_m = 0.2$), rejecting identical giant-tour duplicates to maintain diversity and preserving the top $E = 2$ individuals via elitism.
+
+Preliminary tests showed that a \emph{Pure GA} (without local search, $R = 0$) rarely improved on the Clarke--Wright starting solution on larger instances (\texttt{A-n60-k9}, \texttt{A-n80-k10}, MediDrone) within short budgets because OX disrupts fine-grained spatial edge structure. Following Prins~\cite{prins2004simple}, we therefore use a \emph{Memetic GA} (\texttt{memetic=True}) in our main experiments: after \textsc{Split} decodes an offspring into routes, $R = 2$ rounds of first-improvement local search (intra-/inter-route Relocate and inter-route Swap, reusing the $O(1)$ delta evaluators from Tabu Search) polish the solution before its improved routes are concatenated back into a giant tour (Lamarckian learning). Algorithm~\ref{alg:ga} summarizes the Memetic GA.
+
+\begin{algorithm}[htbp]
+\caption{Memetic Giant-Tour Genetic Algorithm with $K$-Bounded Penalized Split}
+\label{alg:ga}
+\begin{algorithmic}[1]
+\Require Instance $(V, d, q, Q, K)$, time budget $T$, seed $s$, $P = 30$, $p_c = 0.9$, $p_m = 0.2$, $E = 2$, $R = 2$
+\Ensure Best feasible solution $\mathcal{R}^*$ with cost $c^*$
+\State Seed population $\mathcal{P}$ with giant tour of $\textsc{ClarkeWright}$ plus $P - 1$ random permutations
+\State Evaluate each $\pi \in \mathcal{P}$ via $K$-bounded penalized \textsc{Split} followed by $R$ rounds of LS
+\State Update $(\mathcal{R}^*, c^*)$ with best feasible individual in $\mathcal{P}$
+\While{elapsed time $< T$}
+    \State Copy top $E$ distinct elites from $\mathcal{P}$ into next population $\mathcal{P}'$
+    \While{$|\mathcal{P}'| < P$ \textbf{and} elapsed time $< T$}
+        \State Select parents $\pi_1, \pi_2$ by binary tournament
+        \State $\pi_{\text{child}} \gets \textsc{OX}(\pi_1, \pi_2)$ with prob.\ $p_c$, else copy $\pi_1$
+        \State Mutate $\pi_{\text{child}}$ (inversion) with prob.\ $p_m$
+        \State Decode $\mathcal{R} \gets \textsc{Split}_K(\pi_{\text{child}})$
+        \State Apply $R$ first-improvement LS passes (intra-/inter-route Relocate, inter-route Swap) to $\mathcal{R}$
+        \State Re-encode $\pi_{\text{child}} \gets \textsc{Concatenate}(\mathcal{R})$; add to $\mathcal{P}'$ if giant tour is not duplicate
+        \If{$\mathcal{R}$ is feasible \textbf{and} $c(\mathcal{R}) < c^*$}
+            \State $(\mathcal{R}^*, c^*) \gets (\mathcal{R}, c(\mathcal{R}))$; record $(t_{\text{elapsed}}, c^*)$
+        \EndIf
+    \EndWhile
+    \State $\mathcal{P} \gets \mathcal{P}'$
+\EndWhile
+\State \Return $(\mathcal{R}^*, c^*)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Exact Dynamic Programming Solver and Independent Verification}
+\label{sec:exact_checker}
+
+\paragraph{Exact Solver ($n \le 12$).}
+To establish ground-truth optima on tiny synthetic instances, we implement a two-stage exact solver in \texttt{src/exact.py}. Stage~1 runs the Held--Karp subset dynamic program~\cite{held1962dynamic} over all non-empty customer subsets $S \subseteq \{1,\dots,n\}$ with total demand $\sum_{i \in S} q_i \le Q$, computing the exact shortest single-vehicle tour cost $\text{routeCost}(S)$ in $O(n^2 2^n)$ time. Stage~2 solves the exact set-partitioning DP
+\begin{equation}
+    F[k][M] = \min_{\substack{S \subseteq M,\; S \neq \emptyset \\ q(S) \le Q}} \big(F[k-1][M \setminus S] + \text{routeCost}(S)\big), \qquad k = 1, \dots, K,
+\end{equation}
+returning $\min_{1 \le k \le K} F[k][\{1,\dots,n\}]$ in $O(K \cdot 3^n)$ time by iterating over submasks of each bitmask $M$. On $n = 7$, the DP solver was cross-checked against an independent brute-force enumerator and matched to machine precision.
+
+\paragraph{Independent Feasibility Checker and Modular Architecture.}
+Every solution produced by any heuristic or exact solver is verified by an independent checker (\texttt{src/feasibility.py}) that verifies five conditions without sharing internal algorithm state: (1) every customer $1,\dots,n$ appears exactly once across all routes; (2) no depot ID, duplicate, boolean, or out-of-range node appears inside a route; (3) every route load satisfies $\sum_{i \in r} q_i \le Q$; (4) the number of non-empty routes does not exceed $K$; and (5) the recomputed route distance matches the solver's reported cost within $10^{-6}$. The codebase separates I/O (\texttt{cvrplib.py}, \texttt{experiment\_io.py}), evaluation and checking (\texttt{evaluation.py}, \texttt{feasibility.py}), solvers (\texttt{clarke\_wright.py}, \texttt{neighborhoods.py}, \texttt{tabu\_search.py}, \texttt{split.py}, \texttt{genetic\_algorithm.py}, \texttt{exact.py}), and reproducible experiment/plotting scripts under \texttt{scripts/}.

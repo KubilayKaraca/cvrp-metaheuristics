@@ -1,0 +1,71 @@
+\section{Introduction and Problem Modeling}
+\label{sec:intro}
+
+\subsection{Motivation: MediDrone Istanbul}
+
+Rapid medical logistics in a megacity divided by a waterway combines combinatorial routing difficulty with sharp geographic barriers. In the \emph{MediDrone Istanbul} scenario, a central medical warehouse situated on the Bosphorus shoreline dispatches a fleet of identical cargo drones to deliver blood products and emergency pharmaceuticals to $100$ hospitals distributed across Istanbul's European and Asian sides. Every hospital must be served exactly once by a single drone whose payload capacity cannot be exceeded, while crossing the Bosphorus airspace incurs an additional air-traffic and battery-reserve cost penalty of $P = 150$. Designing minimum-cost routes under these constraints is an instance of the Capacitated Vehicle Routing Problem (CVRP)~\cite{toth2014vehicle}, a classic NP-hard optimization problem. While modern branch-cut-and-price solvers can handle many instances with $100$--$200$ customers, elementary exponential-time exact methods (such as our Held--Karp dynamic program, practical up to $n \le 12$) cannot scale to $n = 100$, making fast metaheuristics the standard choice under tight runtime budgets.
+
+\subsection{Formal Optimization and Decision Models}
+
+Let $G = (V, E)$ be a complete undirected graph on vertex set $V = \{0, 1, \dots, n\}$, where vertex $0$ is the central depot and $C = \{1, \dots, n\}$ is the set of $n$ customers. Each customer $i \in C$ has a positive integer demand $q_i > 0$, each edge $\{u, v\} \in E$ has a symmetric non-negative travel cost $d(u, v) = d(v, u) \ge 0$ with $d(u, u) = 0$, and the depot has a homogeneous fleet of at most $K$ vehicles, each of capacity $Q \ge \max_{i \in C} q_i$.
+
+A \emph{route} is an ordered non-empty sequence of distinct customers $R = (c_1, c_2, \dots, c_m)$ served consecutively starting and ending at the depot, with total load $q(R) = \sum_{j=1}^m q_{c_j}$ and travel cost
+\begin{equation}
+    c(R) = d(0, c_1) + \sum_{j=1}^{m-1} d(c_j, c_{j+1}) + d(c_m, 0).
+\end{equation}
+A collection of routes $\mathcal{R} = \{R_1, \dots, R_r\}$ is \emph{feasible} if:
+\begin{enumerate}
+    \item $R_1, \dots, R_r$ form a partition of $C$ (every customer is visited exactly once, with no depot index inside any route),
+    \item $q(R_\ell) \le Q$ for every $\ell \in \{1, \dots, r\}$ (capacity constraint), and
+    \item $r \le K$ (fleet-size constraint).
+\end{enumerate}
+
+\begin{itemize}
+    \item \textbf{CVRP (Optimization):} Given $(V, d, q, Q, K)$, find a feasible route collection $\mathcal{R}$ minimizing the total cost $c(\mathcal{R}) = \sum_{\ell=1}^{r} c(R_\ell)$.
+    \item \textbf{CVRP-D (Decision):} Given $(V, d, q, Q, K)$ and a rational budget $B \ge 0$, decide whether there exists a feasible route collection $\mathcal{R}$ with $c(\mathcal{R}) \le B$.
+    \item \textbf{CVRP-Feas (Feasibility):} Given $(V, q, Q, K)$, decide whether there exists \emph{any} feasible partition of $C$ into at most $K$ routes of load at most $Q$.
+\end{itemize}
+
+\subsection{Team Seed and the \texttt{MediDrone-s19409} Instance}
+
+To make our custom Istanbul instance uniquely reproducible, the team seed is derived deterministically from the last four digits of all four members' student IDs read as four-digit integers and summed (Table~\ref{tab:team_seed}):
+\begin{equation}
+    \text{Seed} = 4445 + 5096 + 3185 + 6683 = 19409.
+\end{equation}
+
+\begin{table}[htbp]
+\centering
+\caption{Team members and deterministic seed derivation for \texttt{medidrone\_s19409}.}
+\label{tab:team_seed}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Team Member} & \textbf{Student ID} & \textbf{Last 4 Digits} \\
+\midrule
+Kubilay Karaca & 2364445 & 4445 \\
+Tuana Pekta\c{s} & 2365096 & 5096 \\
+Elif Ozan & 2483185 & 3185 \\
+Zehra Gebe\c{s} & 2366683 & 6683 \\
+\midrule
+\textbf{Team Seed (Sum)} & & \textbf{19409} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Using seed $19409$, we generated \texttt{instances/medidrone\_s19409.vrp} on the square grid $[0, 1000]^2$ split vertically by the Bosphorus line $x = 500$:
+\begin{itemize}
+    \item \textbf{Depot and geometry:} Depot $0$ sits at $(500, 500)$ and belongs to the Asian side ($x \ge 500$). The $n = 100$ hospitals comprise $80$ clustered sites ($4$ clusters of $20$ customers each) plus $20$ uniformly distributed sites, yielding $52$ customers on the European side ($x < 500$) and $48$ on the Asian side ($x \ge 500$).
+    \item \textbf{Demands and fleet size:} Total customer demand is $\sum_{i=1}^{100} q_i = 1629$ ($774$ on the European side and $855$ on the Asian side) with vehicle capacity $Q = 100$. The capacity lower bound is $\lceil 1629 / 100 \rceil = 17$ vehicles; First-Fit Decreasing (FFD) bin packing confirms a $17$-vehicle packing exists, and we allow one spare vehicle ($K = 18$).
+    \item \textbf{Bosphorus-penalized distance:} For any two vertices $u = (x_u, y_u)$ and $v = (x_v, y_v)$, define the side indicator $s(v) = 0$ if $x_v < 500$ (Europe) and $s(v) = 1$ if $x_v \ge 500$ (Asia). The travel cost is
+    \begin{equation}
+        d_P(u, v) = \sqrt{(x_u - x_v)^2 + (y_u - y_v)^2} + P \cdot |s(u) - s(v)|, \qquad P = 150.
+        \label{eq:bosphorus_dist}
+    \end{equation}
+\end{itemize}
+Figure~\ref{fig:medidrone_instance} displays the spatial distribution of clusters, demands, and the Bosphorus boundary in \texttt{medidrone\_s19409}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.58\textwidth]{medidrone_instance.pdf}
+\caption{Spatial layout of \texttt{medidrone\_s19409} ($n = 100$, $52$ European and $48$ Asian hospitals, depot at $(500, 500)$, $K = 18$, $Q = 100$, total demand $1629$).}
+\label{fig:medidrone_instance}
+\end{figure}

@@ -1,0 +1,75 @@
+\section{Theoretical and Empirical Complexity Analysis}
+\label{sec:complexity}
+
+This section derives the asymptotic time and space complexities of all implemented algorithms, quantifies the theoretical speedup of incremental $O(1)$ delta evaluation over full-cost recomputation, and validates these bounds empirically across synthetic instances up to $n = 400$ customers.
+
+\subsection{Asymptotic Time and Space Complexity}
+
+Let $n$ denote the number of customers, $K$ the vehicle fleet limit, $P$ the GA population size, $L$ the maximum number of customers fitting into a single vehicle route (bounded by $\lfloor Q / \min_i q_i \rfloor$, with $L \le n$), and $R$ the number of local-search descent passes applied per individual in the Memetic GA.
+
+\begin{table}[htbp]
+\centering
+\caption{Theoretical per-run (CW) and per-iteration/generation (TS, GA) complexities and memory footprints.}
+\label{tab:complexity_theory}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Unit of Work} & \textbf{Time Complexity} & \textbf{Space} \\
+\midrule
+Clarke--Wright Savings & Full run & $O(n^2 \log n)$ & $O(n^2)$ \\
+Tabu Search (delta eval.) & 1 iteration & $O(n^2)$ & $O(n^2)$ \\
+Tabu Search (full recompute) & 1 iteration & $O(n^3)$ & $O(n^2)$ \\
+Pure GA (penalized Split) & 1 generation & $O(P \cdot K \cdot n \cdot L)$ & $O(n^2 + P n)$ \\
+Memetic GA (Split + LS) & 1 generation & $O\!\left(P \cdot (K \cdot n \cdot L + R \cdot n^2)\right)$ & $O(n^2 + P n)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Clarke--Wright Savings.}
+Computing all $\binom{n}{2}$ pairwise savings $s(i,j) = d(0,i) + d(0,j) - d(i,j)$ takes $\Theta(n^2)$ time and space~\cite{clarke1964scheduling}. Sorting the savings list dominates the runtime at $O(n^2 \log n)$. In the subsequent greedy merge pass, each endpoint lookup and capacity check takes $O(1)$ time, and each customer is merged at most once into an existing chain; even with direct list concatenation across $O(n)$ merges, the merge phase takes at most $O(n^2)$ time, yielding $O(n^2 \log n)$ overall.
+
+\paragraph{Tabu Search and Incremental Delta Evaluation.}
+Each Tabu Search iteration scans four neighborhoods: inter-/intra-route Relocate ($O(n^2)$ candidate moves), inter-route Swap ($O(n^2)$ pairs), intra-route 2-opt ($O(n^2)$ edge pairs across routes), and inter-route 2-opt* ($O(n^2)$ split-position pairs). With incremental delta evaluation, each candidate move inspects only a constant number of incident edges (at most 6 matrix lookups) and two route loads, computing the penalized objective change $\Delta f$ in $O(1)$ time. Scanning all four neighborhoods therefore takes $O(n^2)$ time per iteration.
+
+By contrast, evaluating each candidate move by copying the routes and recomputing the full penalized objective from scratch takes $O(n)$ time per candidate, inflating a single neighborhood pass to $O(n^3)$. Incremental evaluation thus delivers a theoretical $\Theta(n)$ asymptotic speedup per iteration.
+
+\paragraph{Pure GA and Memetic GA.}
+In each generation, tournament selection, Order Crossover (OX), and inversion mutation operate in $O(n)$ time per offspring ($O(P n)$ per generation). Fitness evaluation decodes each giant tour using our $K$-bounded penalized Split DP~\cite{prins2004simple}, which maintains states $(k, j)$ for $k \in \{1,\dots,K\}$ and $j \in \{0,\dots,n\}$ and inspects up to $O(L)$ arcs per start index (capped at $1.5\,Q$ load unless the unbounded fallback triggers), costing $O(K \cdot n \cdot L)$ per chromosome and $O(P \cdot K \cdot n \cdot L)$ per generation (simplifying to $O(P \cdot n \cdot L)$ for unbounded classical Split).
+
+In the Memetic GA, each offspring additionally undergoes bounded first-improvement local search (intra-/inter-route Relocate and inter-route Swap) for up to $R$ passes before being re-encoded into a giant tour. Because each pass scans $O(n^2)$ moves with $O(1)$ delta evaluation, one Memetic GA generation costs $O(P \cdot (K \cdot n \cdot L + R \cdot n^2))$. For fixed $P$ and $R$, the $O(n^2)$ local-search passes dominate the runtime scaling as $n$ grows.
+
+\subsection{Empirical Scaling and Delta-Evaluation Speedup}
+
+To validate the theoretical bounds experimentally, we measured wall-clock time per iteration (TS), per generation (Pure GA and Memetic GA), and per full Relocate neighborhood pass (incremental $O(1)$ delta versus naive full-cost recomputation) on uniform random synthetic instances (coordinates in $[0, 1000]^2$, integer demands in $[1, 30]$, capacity $Q = 100$) with $n \in \{25, 50, 100, 200, 400\}$ and fleet size $K = \lceil \sum_{i=1}^n q_i / Q \rceil + 1$. Each data point is the median of 3 repeats. Table~\ref{tab:complexity_empirical} summarizes the raw timings and fitted log--log ordinary least-squares slopes, and Figure~\ref{fig:complexity_loglog} plots the scaling behavior.
+
+\begin{table}[htbp]
+\centering
+\caption{Measured wall-clock time (milliseconds) per unit of work and fitted log--log scaling slopes across $n \in \{25, 50, 100, 200, 400\}$.}
+\label{tab:complexity_empirical}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Measurement} & $n=25$ & $n=50$ & $n=100$ & $n=200$ & $n=400$ & \textbf{Slope} \\
+\midrule
+Tabu Search (ms/iter) & 0.70 & 2.57 & 10.76 & 44.40 & 188.72 & 2.02 \\
+Pure GA (ms/gen) & 1.86 & 5.21 & 15.05 & 51.34 & 188.43 & 1.66 \\
+Memetic GA (ms/gen) & 25.33 & 91.08 & 344.29 & 1372.62 & 5722.64 & 1.96 \\
+\midrule
+Relocate $O(1)$ Delta (ms/pass) & 0.19 & 0.74 & 2.81 & 11.41 & 48.94 & 2.00 \\
+Relocate Full Recompute (ms/pass) & 1.23 & 8.36 & 58.16 & 453.73 & 3929.05 & 2.91 \\
+\textbf{Delta Speedup Ratio} & \textbf{6.53$\times$} & \textbf{11.27$\times$} & \textbf{20.68$\times$} & \textbf{39.76$\times$} & \textbf{80.28$\times$} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{complexity_loglog.pdf}
+\caption{Empirical scaling on log--log axes across $n \in \{25, 50, 100, 200, 400\}$. Left: per-iteration/generation times for Tabu Search, Pure GA, and Memetic GA. Right: single Relocate pass with $O(1)$ incremental delta evaluation versus full-cost recomputation.}
+\label{fig:complexity_loglog}
+\end{figure}
+
+The measurements closely confirm the theoretical predictions:
+\begin{itemize}
+    \item \textbf{Quadratic metaheuristic scaling:} Tabu Search exhibits a fitted slope of $2.02$ and Memetic GA a slope of $1.96$, matching the predicted $O(n^2)$ scaling. Note, however, the large constant-factor gap: at $n=100$, one Memetic GA generation takes $344.3$\,ms versus $10.8$\,ms per Tabu Search iteration ($\approx 32\times$ slower per step), explaining why Memetic GA executes far fewer generations than Tabu Search executes iterations under an equal time budget.
+    \item \textbf{Pure GA sub-quadratic slope ($1.66$):} Because route capacity bounds the average route length $L$ to a small constant ($\approx 6$ customers) while $K = \lceil \sum q_i / Q \rceil + 1$ grows linearly with $n$, the Split term $O(K \cdot n \cdot L)$ approaches $O(n^2)$ asymptotically. At smaller sizes ($n=25, 50$), fixed Python loop overheads and $O(P n)$ genetic operators dilute the quadratic term; between $n=200$ and $n=400$, the local slope rises to $1.88$, approaching the asymptotic bound of $2.0$.
+    \item \textbf{Incremental delta speedup:} The Relocate delta pass achieves an exact quadratic slope of $2.00$, whereas full-cost recomputation yields a cubic slope of $2.91$. Consequently, the measured speedup grows nearly linearly with $n$, doubling at every doubling of instance size from $6.53\times$ at $n=25$ to $80.28\times$ at $n=400$. Without $O(1)$ delta evaluation, Tabu Search and Memetic GA local search would execute roughly $20\times$ fewer iterations on MediDrone ($n=100$) within the 60-second budget.
+\end{itemize}

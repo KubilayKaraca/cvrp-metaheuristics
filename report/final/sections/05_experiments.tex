@@ -1,0 +1,199 @@
+\section{Experimental Setup and Results}
+\label{sec:experiments}
+
+\subsection{Experimental Protocol, Hardware, and Parameters}
+
+Following good experimental practice~\cite{johnson2002theoretician}, all solvers were evaluated on the same machine under identical wall-clock budgets and fixed random seeds:
+\begin{itemize}
+    \item \textbf{Hardware and environment:} Windows 11 (64-bit), AMD Ryzen~7 9800X3D (8 cores), 32\,GB RAM, Python~3.12.10 with NumPy, SciPy, and Matplotlib (recorded in \texttt{results/hardware.txt}).
+    \item \textbf{Benchmark suite:} Four classic Augerat Set~A instances~\cite{augerat1995computational,cvrplib} spanning $n \in [31, 79]$ (\texttt{A-n32-k5}, \texttt{A-n45-k6}, \texttt{A-n60-k9}, \texttt{A-n80-k10}) plus our team's Istanbul instance \texttt{medidrone\_s19409} ($n = 100$, $K = 18$, Bosphorus penalty $P = 150$).
+    \item \textbf{Equal time budgets and replications:} Clarke--Wright is deterministic and runs once per instance. Both Tabu Search and Memetic GA (\texttt{memetic=True}) run for 10 independent seeds ($s \in \{1, \dots, 10\}$) with equal wall-clock limits of $30$\,s for $n \le 50$ and $60$\,s for $n > 50$, inclusive of initialization. Total main-experiment compute time was approximately 80 minutes (105 runs total). Every reported solution passed our independent feasibility checker.
+\end{itemize}
+
+Table~\ref{tab:params} lists the default hyperparameters held fixed across the main benchmark runs.
+
+\begin{table}[htbp]
+\centering
+\caption{Fixed default hyperparameters used in the main comparative experiments.}
+\label{tab:params}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Parameter} & \textbf{Value} \\
+\midrule
+\multirow{4}{*}{Tabu Search}
+    & Tabu tenure range $[t_{\min}, t_{\max}]$ & $[7, 12]$ (uniform random) \\
+    & Initial penalties $(\lambda_0, \mu_0)$ & $(10.0, 100.0)$ \\
+    & Penalty multiplier / bounds & $1.1$; $\lambda \in [0.1, 10^5]$, $\mu \in [1.0, 10^5]$ \\
+    & Neighborhoods & Relocate, inter-route Swap, 2-opt, 2-opt* \\
+\midrule
+\multirow{4}{*}{Memetic GA}
+    & Population size $P$ / elitism $E$ & $P = 30$, $E = 2$ \\
+    & Crossover $p_c$ / mutation $p_m$ & $p_c = 0.9$ (OX), $p_m = 0.2$ (inversion) \\
+    & $K$-bounded Split penalty $\lambda_{\text{split}}$ & $\max_{u,v} d(u,v)$ (with $1.5\,Q$ cutoff) \\
+    & Memetic local search passes $R$ & $R = 2$ (Relocate, inter-route Swap) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ground-Truth Validation on Tiny Instances ($n = 7\dots 12$)}
+
+Before analyzing large benchmarks, we generated six tiny instances (\texttt{tiny\_n7} through \texttt{tiny\_n12}, with seed $19409 + n$, coordinates in $[0, 100]^2$, demands in $[1, 30]$, capacity $Q = 50$) and computed their exact global optima with \texttt{src/exact.py}. Table~\ref{tab:tiny} compares Clarke--Wright, Tabu Search, and Memetic GA (10 seeds each, $1.5$\,s budget).
+
+\begin{table}[htbp]
+\centering
+\caption{Exact optimum hit rates on tiny synthetic instances ($n = 7 \dots 12$, 10 seeds, $1.5$\,s budget).}
+\label{tab:tiny}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Instance} & \textbf{Exact Opt.} & \textbf{CW Cost} & \textbf{CW Gap (\%)} & \textbf{TS Opt. Hits} & \textbf{Memetic GA Hits} \\
+\midrule
+\texttt{tiny\_n7}  & 302 & 302 & 0.00 & 10/10 & 10/10 \\
+\texttt{tiny\_n8}  & 409 & 419 & 2.44 & 10/10 & 10/10 \\
+\texttt{tiny\_n9}  & 370 & 370 & 0.00 & 10/10 & 10/10 \\
+\texttt{tiny\_n10} & 397 & 404 & 1.76 & 10/10 & 10/10 \\
+\texttt{tiny\_n11} & 372 & 372 & 0.00 & 10/10 & 10/10 \\
+\texttt{tiny\_n12} & 516 & 529 & 2.52 & 10/10 & 10/10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Clarke--Wright is already optimal on \texttt{tiny\_n7}, \texttt{tiny\_n9}, and \texttt{tiny\_n11}, where starting from CW makes optimum recovery trivial for both metaheuristics. On the three non-trivial instances (\texttt{tiny\_n8}, \texttt{tiny\_n10}, \texttt{tiny\_n12}), where CW has gaps of $1.76\%$--$2.52\%$, both Tabu Search and Memetic GA recover the exact global optimum on every single seed ($10/10$, or $60/60$ overall), confirming correct solver and neighborhood behavior.
+
+\subsection{Main Benchmark and MediDrone Results}
+
+Table~\ref{tab:main_results} summarizes all 105 main experimental runs (100 metaheuristic runs plus 5 Clarke--Wright runs). Gaps are computed relative to published CVRPLIB best-known solutions ($\text{gap} = 100 \cdot (c - \text{BKS})/\text{BKS}$); MediDrone has no published BKS, so raw penalized costs are reported directly.
+
+\begin{table}[htbp]
+\centering
+\caption{Main comparative results across CVRPLIB Set~A and MediDrone Istanbul (10 seeds for TS and Memetic GA; 30\,s for $n \le 50$, 60\,s for $n > 50$). Sample standard deviations use $n-1$ in the denominator.}
+\label{tab:main_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
+\toprule
+\textbf{Instance} & \textbf{Algorithm} & \textbf{Feas.} & \textbf{BKS} & \textbf{Best} & \textbf{Mean} & \textbf{Std} & \textbf{Best Gap (\%)} & \textbf{Mean Gap (\%)} & \textbf{Time (s)} & \textbf{Iters} \\
+\midrule
+A-n32-k5 & Clarke-Wright & 1/1 & 784 & 842.00 & 842.00 & -- & 7.40 & 7.40 & 0.00 & 1.0 \\
+ & TabuSearch & 10/10 & 784 & 784.00 & 784.00 & 0.00 & 0.00 & 0.00 & 30.00 & 32290.1 \\
+ & MemeticGA & 10/10 & 784 & 784.00 & 784.00 & 0.00 & 0.00 & 0.00 & 30.00 & 1003.4 \\
+\midrule
+A-n45-k6 & Clarke-Wright & 0/1 & 944 & -- & -- & -- & -- & -- & 0.00 & 1.0 \\
+ & TabuSearch & 10/10 & 944 & 944.00 & 947.80 & 7.21 & 0.00 & 0.40 & 30.00 & 15890.2 \\
+ & MemeticGA & 10/10 & 944 & 951.00 & 969.20 & 10.62 & 0.74 & 2.67 & 30.00 & 503.6 \\
+\midrule
+A-n60-k9 & Clarke-Wright & 1/1 & 1354 & 1408.00 & 1408.00 & -- & 3.99 & 3.99 & 0.00 & 1.0 \\
+ & TabuSearch & 10/10 & 1354 & 1354.00 & 1364.40 & 11.88 & 0.00 & 0.77 & 60.00 & 16965.9 \\
+ & MemeticGA & 10/10 & 1354 & 1354.00 & 1357.70 & 5.12 & 0.00 & 0.27 & 60.00 & 551.5 \\
+\midrule
+A-n80-k10 & Clarke-Wright & 1/1 & 1763 & 1840.00 & 1840.00 & -- & 4.37 & 4.37 & 0.00 & 1.0 \\
+ & TabuSearch & 10/10 & 1763 & 1823.00 & 1826.90 & 3.00 & 3.40 & 3.62 & 60.00 & 9720.3 \\
+ & MemeticGA & 10/10 & 1763 & 1794.00 & 1815.20 & 10.38 & 1.76 & 2.96 & 60.00 & 312.8 \\
+\midrule
+medidrone\_s19409 & Clarke-Wright & 1/1 & -- & 17816.46 & 17816.46 & -- & -- & -- & 0.00 & 1.0 \\
+ & TabuSearch & 10/10 & -- & 17376.72 & 17434.79 & 52.29 & -- & -- & 60.01 & 5626.7 \\
+ & MemeticGA & 10/10 & -- & 17341.54 & 17405.51 & 47.56 & -- & -- & 60.01 & 184.6 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Several clear patterns emerge from Table~\ref{tab:main_results}:
+\begin{itemize}
+    \item \textbf{Feasibility:} Every metaheuristic run ($100/100$) returned a verified feasible solution, whereas Clarke--Wright failed on \texttt{A-n45-k6} ($0/1$, producing $7 > K=6$ routes) and averaged $3.99\%$--$7.40\%$ above BKS on the remaining Set~A instances.
+    \item \textbf{Small and tightly constrained instances:} On \texttt{A-n32-k5}, both Tabu Search and Memetic GA achieved the exact BKS ($784$) on all $10/10$ seeds. On \texttt{A-n45-k6} (only 7 units of fleet slack), Tabu Search decisively outperformed Memetic GA, hitting the BKS ($944$) with a $0.40\%$ mean gap versus Memetic GA's $0.74\%$ best gap ($951$) and $2.67\%$ mean gap.
+    \item \textbf{Larger instances:} As problem size grows, the advantage flips to Memetic GA. On \texttt{A-n60-k9}, both algorithms reached the BKS ($1354$), but Memetic GA achieved a lower mean gap ($0.27\%$ vs.\ $0.77\%$) and less than half the standard deviation ($5.12$ vs.\ $11.88$). On \texttt{A-n80-k10}, Memetic GA outperformed Tabu Search in both best ($1794$, $1.76\%$ gap vs.\ $1823$, $3.40\%$ gap) and mean cost ($1815.20$ vs.\ $1826.90$). On \texttt{medidrone\_s19409} ($n = 100$), Memetic GA again obtained the lowest best ($17341.54$ vs.\ $17376.72$) and mean cost ($17405.51$ vs.\ $17434.79$), improving on Clarke--Wright ($17816.46$) by $2.67\%$.
+\end{itemize}
+
+\subsection{Convergence Dynamics}
+
+Figure~\ref{fig:convergence} plots individual-seed step curves and the log-time median trajectory on \texttt{A-n45-k6}. Because Clarke--Wright produces an infeasible 7-route start, neither algorithm starts with a feasible solution at $t = 0$. Memetic GA finds its first feasible 6-route solution slightly earlier ($\approx 0.003$\,s), but at a high initial cost ($1199$). Tabu Search reaches feasibility moments later ($\approx 0.004$\,s) via adaptive $\mu$ penalties, yet immediately lands at a much better feasible cost ($987$) and descends rapidly toward the BKS ($944$). The performance gap therefore stems from initial feasible solution quality and faster descent rather than time to first feasibility, with Memetic GA plateauing noticeably above Tabu Search.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{convergence_A-n45-k6.pdf}
+\caption{Convergence curves on \texttt{A-n45-k6} (10 seeds, 30\,s budget, log time axis). Thin step lines show individual seeds; thick curves show the median across seeds that have reached feasibility by time $t$.}
+\label{fig:convergence}
+\end{figure}
+
+\subsection{MediDrone Route Maps and Bosphorus Crossing Analysis}
+
+To evaluate how the Bosphorus crossing penalty ($P = 150$) shapes Istanbul delivery routes, Figure~\ref{fig:medidrone_routes} compares the best MediDrone solutions of Tabu Search and Memetic GA against a single-seed ($s = 1$, $60$\,s) Tabu Search ablation with $P = 0$. Table~\ref{tab:crossings} reports the crossing statistics, where a node lies on the European side if $x < 500$ and on the Asian side if $x \ge 500$ (placing the depot at $(500, 500)$ on the Asian side), and depot legs are included in every route's edge count.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{medidrone_routes.pdf}
+\caption{Best MediDrone routes ($n = 100, K = 18$) for Tabu Search ($P = 150$), Memetic GA ($P = 150$), and the single-run no-penalty comparison (Tabu Search, $P = 0$, seed~1).}
+\label{fig:medidrone_routes}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{MediDrone Bosphorus crossing metrics across penalized ($P = 150$) best runs and the single-run unpenalized ($P = 0$, seed~1) ablation.}
+\label{tab:crossings}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrc@{}}
+\toprule
+\textbf{Scenario} & $P$ & \textbf{Cost ($P{=}150$)} & \textbf{Euclid.} & \textbf{Routes} & \textbf{Cross Edges} & \textbf{Cross Rts.} & \textbf{Asia / EU / Mixed} \\
+\midrule
+Tabu Search (best) & 150 & 17376.72 & 14976.72 & 17 & 16 & 8 & 9 / 8 / 0 \\
+Memetic GA (best)  & 150 & 17341.54 & 14941.54 & 17 & 16 & 8 & 9 / 8 / 0 \\
+Tabu Search (single run) & 0 & 17422.20 & 15022.20 & 17 & 16 & 8 & 9 / 8 / 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Strikingly, all three solutions exhibit identical macroscopic crossing structure: $17$ active routes (out of $K=18$), $9$ Asia-only routes, $8$ Europe-only routes, $0$ mixed routes visiting both continents, and exactly $16$ crossing edges (contributing $16 \times 150 = 2400$ in penalty). Because total European customer demand in \texttt{medidrone\_s19409} is $774$ and vehicle capacity is $Q = 100$, at least $\lceil 774 / 100 \rceil = 8$ routes must serve the European side; since the depot sits on the Asian side, each European route must cross the Bosphorus twice, making $16$ crossing edges a tight mathematical lower bound. Even without the crossing penalty ($P = 0$), the spatial separation of clusters across the Bosphorus already discourages mixed routes, so the penalty adds a constant offset rather than altering the cross-strait topology.
+
+\subsection{Parameter Sensitivity Analysis}
+
+We studied parameter sensitivity on \texttt{A-n45-k6} ($30$\,s budget, $5$ seeds per setting) for both the Tabu Search tenure range and the Memetic GA mutation rate $p_m$ (Figure~\ref{fig:param_study}).
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{param_tenure.pdf}
+    \caption{Tabu Search tenure range $[t_{\min}, t_{\max}]$.}
+    \label{fig:param_tenure}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{param_mutation.pdf}
+    \caption{Memetic GA mutation rate $p_m$.}
+    \label{fig:param_mutation}
+\end{subfigure}
+\caption{Parameter sensitivity on \texttt{A-n45-k6} (5 seeds, 30\,s budget; error bars show mean $\pm$ std gap to BKS, clipped at zero).}
+\label{fig:param_study}
+\end{figure}
+
+For Tabu Search (Figure~\ref{fig:param_tenure}), a short tenure $[3, 5]$ causes cycling and degrades performance to $1.99\% \pm 1.17\%$ gap ($1/5$ BKS hits). The default $[7, 12]$ drops the mean gap to $0.38\% \pm 0.64\%$ ($3/5$ BKS hits), while longer tenures $[15, 20]$ and $[25, 30]$ achieve $0.00\% \pm 0.00\%$ ($5/5$ BKS hits) because stronger diversification helps escape tight-slack local optima. For Memetic GA (Figure~\ref{fig:param_mutation}), mean gap stays relatively stable across $p_m \in \{0.05, 0.20, 0.50\}$ ($2.61\%$, $2.65\%$, and $2.42\%$, respectively), because the 2-pass local search absorbs much of the mutation perturbation; however, variance rises sharply at $p_m = 0.50$ ($\pm 2.02\%$ vs.\ $\pm 0.60\%$ at $p_m = 0.20$), while $p_m = 0.05$ manages one BKS hit ($944$, seed~2) at the cost of higher run-to-run dispersion ($\pm 1.59\%$).
+
+\subsection{Non-Parametric Statistical Tests}
+
+To assess whether cost differences between Tabu Search and Memetic GA are statistically significant~\cite{wilcoxon1945individual,demsar2006statistical}, we ran (i) a pooled two-sided Wilcoxon signed-rank test across all $50$ $(\text{instance}, \text{seed})$ pairs using \emph{scale-free relative percentage differences} $100 \cdot (c_{\text{TS}} - c_{\text{GA}})/c_{\text{GA}}$ so that MediDrone ($\sim 17{,}000$) does not dominate Set~A ($\sim 1{,}000$), and (ii) per-instance unpaired two-sided Mann--Whitney $U$ tests ($10$ vs.\ $10$ runs). We note explicitly that pairing by integer RNG seed across two unrelated algorithms is a convenient statistical pairing assumption rather than a physical match; the unpaired per-instance tests remove this assumption.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Statistical comparison between Tabu Search and Memetic GA ($\alpha = 0.05$).}
+\label{tab:stat_tests}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrll@{}}
+\toprule
+\textbf{Scope} & \textbf{Test} & \textbf{Med.\ TS} & \textbf{Med.\ GA} & \textbf{Rel.\ Diff.} & \textbf{Stat.} & $p$\textbf{-value} & \textbf{Better ($\alpha{=}0.05$)} \\
+\midrule
+All 50 pairs & Wilcoxon & --- & --- & $0.00\%$ & $W=391.0$ & $0.7984$ & Tie (n.s.) \\
+\midrule
+\texttt{A-n32-k5}  & Mann--Whitney $U$ & 784.00 & 784.00 & $0.00\%$ & $50.0$ & $1.0000$ & Tie (identical) \\
+\texttt{A-n45-k6}  & Mann--Whitney $U$ & 944.00 & 969.50 & $-2.63\%$ & $4.0$ & $0.00043$ & \textbf{Tabu Search} \\
+\texttt{A-n60-k9}  & Mann--Whitney $U$ & 1360.50 & 1356.00 & $+0.33\%$ & $70.5$ & $0.1242$ & Memetic GA (n.s.) \\
+\texttt{A-n80-k10} & Mann--Whitney $U$ & 1827.00 & 1817.00 & $+0.55\%$ & $89.0$ & $0.00289$ & \textbf{Memetic GA} \\
+\texttt{medidrone} & Mann--Whitney $U$ & 17446.86 & 17406.28 & $+0.23\%$ & $60.0$ & $0.4691$ & Memetic GA (n.s.) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:stat_tests} confirms that neither algorithm globally dominates the other ($p = 0.7984$ pooled). Instead, Tabu Search is significantly superior on the tightly constrained \texttt{A-n45-k6} ($p = 0.00043$), whereas Memetic GA is significantly superior on the larger \texttt{A-n80-k10} ($p = 0.00289$) and holds non-significant median advantages on \texttt{A-n60-k9} and \texttt{medidrone\_s19409}.

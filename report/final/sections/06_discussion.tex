@@ -1,0 +1,41 @@
+\section{Discussion and Personal Reflection}
+\label{sec:discussion}
+
+\subsection{Why Each Algorithm Wins Where It Does}
+
+Our experiments do not crown a single universal winner (pooled Wilcoxon $p = 0.7984$); instead, they reveal a structural crossover driven by fleet slack and search-space scale:
+\begin{itemize}
+    \item \textbf{Clarke--Wright as a fast baseline:} Finishing in under $1$\,ms, Clarke--Wright reaches within $3.99\%$--$7.40\%$ of BKS when feasible, making it an excellent warm-start seed. However, its myopic merges cannot repair fleet violations (\texttt{A-n45-k6}) or undo early suboptimal pairings.
+    \item \textbf{Tabu Search on tight feasibility constraints (\texttt{A-n45-k6}):} With only $7$ units of unused fleet capacity across $6$ trucks, feasible solutions form narrow islands in the search space. Tabu Search executes $\approx 15{,}890$ full $O(n^2)$ neighborhood scans in $30$\,s and continuously adjusts $(\lambda, \mu)$ to walk smoothly across the feasibility boundary, escaping tight packings and hitting BKS ($944$) with a $0.40\%$ mean gap ($p = 0.00043$ over Memetic GA). Moreover, the tenure study (Figure~\ref{fig:param_tenure}) shows that increasing tenure from $[7, 12]$ to $[15, 20]$ removes all remaining seed variance on \texttt{A-n45-k6} ($5/5$ BKS).
+    \item \textbf{Memetic GA on larger search spaces (\texttt{A-n60-k9}, \texttt{A-n80-k10}, MediDrone):} As $n$ grows to $60$--$100$, a single-trajectory Tabu Search can get trapped in a broad basin of attraction despite tabu memory. Memetic GA maintains $P = 30$ diverse giant tours, recombines structural building blocks via OX, decodes them into at most $K$ routes via $K$-bounded penalized Split, and refines local route structure with $R = 2$ Relocate and inter-route Swap local-search passes. Although it completes only $185$--$552$ generations in $60$\,s (versus $5{,}627$--$16{,}966$ TS iterations), its population-level diversification pays off clearly on \texttt{A-n80-k10} ($p = 0.00289$, best gap $1.76\%$ vs.\ $3.40\%$) and \texttt{medidrone\_s19409} (best $17341.54$ vs.\ $17376.72$).
+    \item \textbf{Necessity of memetic hybridization:} Preliminary runs confirmed that Pure GA (without local search) struggled to beat the Clarke--Wright warm start on $n \ge 60$ within $10$\,s because permutation crossover breaks local geometric edges faster than selection repairs them. Hybridizing Split with $O(1)$ delta local search was the single most impactful architectural decision of the project.
+\end{itemize}
+
+\subsection{Interpreting the Bosphorus Crossing Result}
+
+The MediDrone ablation (Table~\ref{tab:crossings}) produced a notable structural finding: setting $P = 0$ did not increase the number of mixed routes or crossing edges relative to $P = 150$. All three runs—Tabu Search ($P = 150$), Memetic GA ($P = 150$), and the single-run unpenalized comparison ($P = 0$)—used $17$ routes consisting of $9$ Asia-only routes, $8$ Europe-only routes, and $0$ mixed routes ($16$ crossing edges).
+
+This outcome is explained by geometry and demand conservation rather than solver insensitivity. First, the total demand of the $52$ European hospitals is $774$, so with $Q = 100$ at least $\lceil 774 / 100 \rceil = 8$ vehicles must visit the European side; since the depot sits on the Asian side at $(500, 500)$, every European route must cross the Bosphorus twice, giving a hard lower bound of $16$ crossing edges. Second, because the customer clusters on the two sides of $x = 500$ are spatially well separated, pure Euclidean distance alone already penalizes zigzagging across the strait. Consequently, on \texttt{medidrone\_s19409} the crossing penalty shifts the objective by a constant $+2400$ without altering cross-strait route topology—a finding that would likely change only if dense customer pairs straddled the $x = 500$ boundary directly.
+
+\subsection{Theory Meets Practice}
+
+Worst-case NP-hardness theorems tell us that no polynomial-time algorithm can guarantee exact optima on all CVRP instances unless $\text{P} = \text{NP}$, and our Held--Karp exact solver illustrates this wall vividly: its $O(K \cdot 3^n)$ complexity solves $n = 12$ in seconds, and extrapolating that exponential growth indicates it would become intractable beyond roughly $n \approx 16$. Yet in practice, exploiting problem structure bridges much of the gap. Incremental $O(1)$ delta evaluation cuts an entire asymptotic factor of $n$ from neighborhood exploration ($80.28\times$ measured speedup at $n = 400$), adaptive penalties help the search locate a feasible packing on tightly constrained instances such as \texttt{A-n45-k6} despite the worst-case NP-completeness of feasibility, and polynomial-time Split DP lets evolutionary search optimize route boundaries automatically. On benchmarks up to $n = 60$, our metaheuristics repeatedly reach published best-known solutions within one minute; at $n = 80$, Memetic GA achieves a best gap of $1.76\%$ ($2.96\%$ mean), compared with Tabu Search's $3.40\%$ best ($3.62\%$ mean). At the same time, theory remains indispensable: without proving the triangle inequality of the Bosphorus metric, we would not have detected that a naive neutral-depot interpretation introduces $3{,}416$ metric violations that distort savings and local moves.
+
+\subsection{Approximation Algorithms Perspective (Bonus)}
+
+Beyond metaheuristics, metric CVRP admits polynomial-time \emph{approximation algorithms} with provable worst-case guarantees. A classic example is \textbf{Iterated Tour Partitioning (ITP)} by Haimovich and Rinnooy Kan~\cite{haimovich1985bounds}. Given an $\alpha$-approximate TSP tour $T$ over all customers (for example, Christofides' algorithm with $\alpha = 3/2$), ITP partitions $T$ into contiguous chunks of demand at most $Q$ (trying all $n$ starting rotations and keeping the cheapest feasible split) and connects each chunk's endpoints to the depot. For unit demands (and under splittable or bounded-demand variants), ITP guarantees a solution cost at most
+\begin{equation}
+    c(\mathcal{R}_{\text{ITP}}) \le \left(1 - \frac{1}{Q}\right) c(T) + \frac{2}{Q} \sum_{i=1}^{n} d(0, i) \le \left(\alpha + 1 - \frac{\alpha}{Q}\right) \text{OPT} \approx 2.5 \cdot \text{OPT}.
+\end{equation}
+Interestingly, our Giant-Tour Split decoder (Section~\ref{sec:ga}) generalizes ITP's tour-partitioning step by finding the \emph{exact} shortest-path partition of a giant tour via dynamic programming rather than greedy fixed-load cuts. While ITP provides a rigorous worst-case ceiling ($\approx 2.5\times$ OPT) in polynomial time, metaheuristics such as Tabu Search and Memetic GA trade worst-case proofs for dramatically tighter empirical quality ($0\%$--$3.62\%$ mean gap from BKS across our Set~A benchmarks).
+
+\subsection{Personal Reflection}
+
+\paragraph{What surprised us most.}
+Pure GA with Split barely improved on its Clarke--Wright start for $n \ge 60$ until we added local search, and removing the Bosphorus penalty ($P = 0$) on \texttt{medidrone\_s19409} still produced $0$ mixed routes and the $16$-crossing lower bound dictated by European demand ($\lceil 774 / 100 \rceil = 8$).
+
+\paragraph{Hardest bugs.}
+Our trickiest errors were interface mismatches: omitting the Bosphorus penalty in the initial MediDrone parser, rejecting NumPy integer IDs in the feasibility checker while needing to exclude booleans, and matching $O(1)$ delta formulas against full recomputation on edge cases such as single-customer routes and empty-route removal.
+
+\paragraph{With more time.}
+We would implement Vidal's $O(n)$ monotonic-queue Split~\cite{vidal2016split}, add $k$-nearest granular pruning to Tabu Search for $n > 200$, and test a MediDrone layout with hospitals straddling $x = 500$ using multi-seed $P = 0$ runs.

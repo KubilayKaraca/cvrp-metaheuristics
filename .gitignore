@@ -226,3 +226,11 @@ __marimo__/
 results/quick_*
 figures/quick_*
 report/tables/quick_*
+
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.toc
+*.synctex.gz
