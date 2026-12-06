@@ -33,12 +33,12 @@ Given an undirected graph $G = (V, E)$ with $|V| = m \ge 3$, construct a complet
         2 & \text{if } \{u, v\} \notin E,
     \end{cases}
 \end{equation}
-and set the tour budget to $B = m$. Constructing the $m \times m$ weight matrix takes $O(m^2)$ time. Notice that $w$ satisfies the triangle inequality because $w(u, w) \le 2 = 1 + 1 \le w(u, v) + w(v, w)$ for all distinct $u, v, w \in V$.
+and set the tour budget to $B = m$, as in the standard construction~\cite{maji_opendsa_hc_tsp,wissow2022reduction}. Constructing the $m \times m$ weight matrix takes $O(m^2)$ time. Notice that $w$ satisfies the triangle inequality because $w(u, w) \le 2 = 1 + 1 \le w(u, v) + w(v, w)$ for all distinct $u, v, w \in V$.
 
 \emph{Correctness:} ($\Rightarrow$) If $G$ contains a Hamiltonian cycle $(v_1, v_2, \dots, v_m, v_1)$, every edge on this cycle belongs to $E$ and therefore has weight $1$ in $G'$, giving a TSP tour of total cost $m \le B$. ($\Leftarrow$) Conversely, any TSP tour of $G'$ visits all $m$ vertices using exactly $m$ edges, each of weight at least $1$. A tour of total cost at most $B = m$ must therefore use $m$ edges of weight exactly $1$; by construction every such edge lies in $E$, so the tour is a Hamiltonian cycle in $G$.
 
 \paragraph{Step B: $\text{TSP-D} \le_p \text{CVRP-D}$.}
-Given an instance $(V_{\text{TSP}}, w, B)$ of $\text{TSP-D}$ with $|V_{\text{TSP}}| = m \ge 2$, construct a $\text{CVRP-D}$ instance as follows: designate an arbitrary vertex $v_0 \in V_{\text{TSP}}$ as the depot $0$ and the remaining $n = m - 1$ vertices as customers $C = V_{\text{TSP}} \setminus \{v_0\}$; retain the exact distance matrix $d = w$ and budget $B$; set unit demands $q_i = 1$ for all $i \in C$; set vehicle capacity $Q = n$; and set the fleet limit to $K = 1$. This transformation copies an $m \times m$ matrix and $O(m)$ scalars in $O(m^2)$ time.
+TSP is the special case of CVRP in which a single vehicle serves all customers~\cite{chen2023survey}. Given an instance $(V_{\text{TSP}}, w, B)$ of $\text{TSP-D}$ with $|V_{\text{TSP}}| = m \ge 2$, construct a $\text{CVRP-D}$ instance as follows: designate an arbitrary vertex $v_0 \in V_{\text{TSP}}$ as the depot $0$ and the remaining $n = m - 1$ vertices as customers $C = V_{\text{TSP}} \setminus \{v_0\}$; retain the exact distance matrix $d = w$ and budget $B$; set unit demands $q_i = 1$ for all $i \in C$; set vehicle capacity $Q = n$; and set the fleet limit to $K = 1$. This transformation copies an $m \times m$ matrix and $O(m)$ scalars in $O(m^2)$ time.
 
 Crucially, \emph{both} $Q = n$ and $K = 1$ are necessary. Setting $Q = n$ alone without restricting $K = 1$ would allow a CVRP solution to split customers across multiple shorter routes returning to the depot multiple times, which is not a valid single Hamiltonian tour in $G'$; restricting $K = 1$ forces a single closed tour visiting every customer exactly once and returning to $0$, while $Q = n = \sum_{i \in C} q_i$ ensures that capacity never rejects a valid tour.
 
@@ -56,7 +56,7 @@ Immediate from $\text{CVRP-D} \in \text{NP}$, the NP-completeness of $\text{HamC
 
 \subsection{Hardness of Feasibility via Bin Packing}
 
-Unlike TSP—where any permutation of vertices is immediately feasible—even finding \emph{any} feasible CVRP solution is NP-complete.
+Unlike TSP—where any permutation of vertices is immediately feasible—even finding \emph{any} feasible CVRP solution is NP-complete, because the capacity side of CVRP is itself a Bin Packing problem~\cite{chen2023survey,chiarandini2009vrp}.
 
 \begin{theorem}
 $\text{CVRP-Feas}$ is NP-complete.

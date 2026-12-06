@@ -7,8 +7,8 @@ CVRPLIB benchmarks and on our own team instance.
 
 ## Requirements
 
-- Python 3.10+ with `numpy` and `matplotlib` (`pip install -r requirements.txt`)
-- A LaTeX distribution with `latexmk` (only needed to build the PDF report)
+- Python 3.10+ with `numpy`, `scipy` and `matplotlib` (`pip install -r requirements.txt`)
+- A LaTeX distribution (MiKTeX or TeX Live; only needed to build the PDF reports)
 
 ## Milestone 1 – rebuild everything with one command
 
@@ -339,6 +339,27 @@ Parameter study (A-n45-k6, 5 seeds, 30 s; mean gap ± standard deviation):
 |---|---|---|---|
 | Gap | 2.61 ± 1.59 % | 2.65 ± 0.60 % | 2.42 ± 2.02 % |
 
+## Final report and presentation
+
+The final report is `report/final/main.pdf`. Its LaTeX sources are in `report/final/`
+(`main.tex`, `sections/01_intro.tex` … `sections/07_appendices.tex`, `references.bib`); it uses the
+figures in `figures/` and the numbers in `results/` produced by the scripts above. To rebuild it:
+
+```bash
+cd report/final
+pdflatex main.tex
+bibtex main
+pdflatex main.tex
+pdflatex main.tex
+```
+
+The presentation is `report/slides/MediDrone_Istanbul_CVRP_Presentation.pptx` (16 slides). Its
+Morph transitions need PowerPoint 2019 or later; older versions and other programs show a fade
+instead.
+
+How AI tools were used for the code, the reports and the slides is stated in Appendix B of the
+report and logged in detail in `ai_usage.md`.
+
 ## Project layout
 
 ```
@@ -361,6 +382,8 @@ instances/           CVRPLIB benchmarks (.vrp, .sol), our MediDrone instance and
 results/             raw results (CSV, JSON)
 figures/             plots
 report/m1/           Milestone 1 report (LaTeX)
+report/final/        final report (LaTeX sources and main.pdf)
+report/slides/       presentation slides (.pptx)
 report/tables/       LaTeX tables generated from the results
 scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
                      test_clarke_wright.py, test_neighborhoods.py, test_tabu_search.py,
@@ -371,5 +394,3 @@ scripts/             build scripts, tests (test_cvrplib.py, test_feasibility.py,
                      plot_convergence.py, plot_routes.py, parameter_study.py, stat_tests.py)
 ai_usage.md          log of AI-tool usage (for Appendix B)
 ```
-
-Planned next: final report and slides.
